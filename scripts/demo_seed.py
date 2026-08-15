@@ -54,6 +54,25 @@ DEMO_TASKS = [
 ]
 
 
+def _match_suggestion(kw: str, suggestions: list) -> tuple:
+    """B4 按 match_title 关键词匹配建议标题，避免按 id 顺序错配。
+
+    优先完整短语（"壶盖解体"→标题含"壶盖解体"），其次 2 字前缀片段
+    （"壶盖解体"→含"壶盖"、"退货退款"→含"退货"）。返回 (suggestion, 是否前缀兜底)。
+    """
+    if not kw:
+        return None, False
+    for cand in suggestions:
+        if kw in (cand.title or ""):
+            return cand, False
+    prefix = kw[:2]
+    if len(prefix) >= 2:
+        for cand in suggestions:
+            if prefix in (cand.title or ""):
+                return cand, True
+    return None, False
+
+
 async def run():
     eshop_pg_client_manager.init()
     session_factory = eshop_pg_client_manager.session_factory
@@ -68,13 +87,18 @@ async def run():
         topics = (await s.execute(select(TopicORM))).scalars().all()
 
         created = 0
-        # 按建议 id 顺序取前 N 条匹配（标题乱码不稳定，改用 id 匹配更稳）
         ordered_sugs = sorted(suggestions, key=lambda x: x.id)
-        for i, demo in enumerate(DEMO_TASKS):
-            if i >= len(ordered_sugs):
-                log.warning("建议不足 %d 条，跳过第 %d 条", len(ordered_sugs), i + 1)
+        for demo in DEMO_TASKS:
+            kw = demo["match_title"]
+            # B4: 按 DEMO_TASKS[].match_title 在建议标题关键词匹配（如"壶盖解体"→标题含"壶盖"），
+            #     不再按建议 id 顺序取前 N 条；匹配不到告警并跳过，不静默错配。
+            sug, prefix_fallback = _match_suggestion(kw, ordered_sugs)
+            if sug is None:
+                log.warning("B4 未找到标题含「%s」的建议，跳过任务「%s」", kw, demo["task_title"])
                 continue
-            sug = ordered_sugs[i]
+            if prefix_fallback:
+                log.info("B4 标题无完整「%s」，用前缀「%s」匹配到建议 #%d「%s」",
+                         kw, kw[:2], sug.id, sug.title)
             # B2: 把闭环基线同步写入建议量化目标（从 X% 降到 Y%），闭环曲线可对照验收
             sug.quantified_target = demo["baseline"]
             log.info("B2 同步量化目标到建议 #%d「%s」: %s", sug.id, sug.title, demo["baseline"])
