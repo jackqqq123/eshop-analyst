@@ -1,97 +1,62 @@
-/** 改进跟踪页（V2-M3 F8）：改进建议 + 闭环跟踪 同一功能两视图
+/** 改进跟踪页（V2-M3 F8）：改进建议 同一功能两视图
+ * - 流程视图（默认）：建议看板按状态分组，卡片标题→模态框，空白处→切换效果曲线主体
  * - 列表视图：分页/搜索/筛选 + 点击行模态框（详情 + 状态流转 + 编辑）
- * - 流程视图：闭环任务看板（PDCA）+ 效果曲线入口（跳转效果曲线页）
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type * as echarts from "echarts";
 import {
   ChevronLeft, ChevronRight, ClipboardList, FileText, Loader2,
   Pencil, Play, Search, Sparkles, X,
 } from "lucide-react";
 import { api } from "../lib/api";
-import type { ClosedLoopEffect, Suggestion, SuggestionPage } from "../types/api";
+import type { Suggestion, SuggestionPage } from "../types/api";
 import { Badge, Card, PriorityTag, StatusTag } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
-import EChart from "../components/charts/EChart";
 import Topbar from "../components/layout/Topbar";
 import { useStoreId } from "../lib/storeFilter";
-import { COLORS, dayLabel } from "../lib/chartColors";
 
 const SUG_FLOW = ["draft", "reviewed", "approved", "implemented", "closed"];
+/** 状态英文键 → 中文展示（value 仍用英文键与后端交互） */
+const SUG_FLOW_LABEL: Record<string, string> = {
+  draft: "草稿",
+  reviewed: "已评审",
+  approved: "已批准",
+  implemented: "已实施",
+  closed: "已关闭",
+};
+/** 流程视图分组列（与 SUG_FLOW 一致） */
+const FLOW_COLS = SUG_FLOW.map((k) => ({ key: k, label: SUG_FLOW_LABEL[k] }));
 const PAGE_SIZE = 10;
 
-export default function ImprovementTracking({ defaultView = "list" }: { defaultView?: "list" | "flow" }) {
+export default function ImprovementTracking({ defaultView = "flow" }: { defaultView?: "list" | "flow" }) {
+  const storeId = useStoreId();
   const [view, setView] = useState<"list" | "flow">(defaultView);
 
-  return (
-    <div>
-      <Topbar title="改进跟踪" subtitle="改进建议 + 闭环跟踪 · 同功能两视图（列表 / 流程）" />
-
-      <div className="px-6 pt-4">
-        <div className="inline-flex items-center gap-1 bg-bg border border-border rounded p-1">
-          <button
-            onClick={() => setView("list")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] ${
-              view === "list" ? "bg-primary text-white" : "text-ink-2 hover:text-primary"
-            }`}
-          >
-            <FileText size={13} /> 列表视图
-          </button>
-          <button
-            onClick={() => setView("flow")}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] ${
-              view === "flow" ? "bg-primary text-white" : "text-ink-2 hover:text-primary"
-            }`}
-          >
-            <ClipboardList size={13} /> 流程视图
-          </button>
-        </div>
-      </div>
-
-      {view === "list" ? <ListView /> : <FlowView />}
-    </div>
-  );
-}
-
-/* ==================== 列表视图 ==================== */
-
-function ListView() {
-  const storeId = useStoreId();
+  // ---- 共享数据源（列表 / 流程 用同一份建议数据） ----
   const [rows, setRows] = useState<Suggestion[]>([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // 列表筛选（流程视图也基于同一批数据，不额外请求）
   const [q, setQ] = useState("");
-  const [qInput, setQInput] = useState("");
   const [status, setStatus] = useState("");
   const [priority, setPriority] = useState("");
   const [productId, setProductId] = useState("");
   const [products, setProducts] = useState<{ product_id: string; product_title: string | null }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Suggestion | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = (await api.suggestions({
-        store_id: storeId,
-        q,
-        status,
-        priority,
-        product_id: productId,
-        page,
-        page_size: PAGE_SIZE,
-      })) as SuggestionPage;
-      setRows(res.items);
-      setTotal(res.total);
+      // 一次拉全量（≤500 条），列表前端分页，流程直接消费；筛选在内存中做
+      const res = (await api.suggestions({ store_id: storeId, page: 1, page_size: 500 })) as SuggestionPage;
+      setRows(res.items || []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
-  }, [storeId, q, status, priority, productId, page]);
+  }, [storeId]);
 
   useEffect(() => {
     load();
@@ -100,15 +65,117 @@ function ListView() {
   useEffect(() => {
     (async () => {
       try {
-        const rows = (await api.products({ store_id: storeId })) as { product_id: string; product_title: string | null }[];
-        setProducts(rows);
+        const list = (await api.products({ store_id: storeId })) as { product_id: string; product_title: string | null }[];
+        setProducts(list);
       } catch {
         setProducts([]);
       }
     })();
   }, [storeId]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // 列表前端筛选后的数据（流程视图不受筛选影响，看全量）
+  const filteredRows = useMemo(() => {
+    let list = rows;
+    if (q) {
+      const like = q.toLowerCase();
+      list = list.filter(
+        (s) => (s.title || "").toLowerCase().includes(like) || (s.problem_desc || "").toLowerCase().includes(like),
+      );
+    }
+    if (status) list = list.filter((s) => (s.status || "draft") === status);
+    if (priority) list = list.filter((s) => (s.priority || "P2") === priority);
+    if (productId) list = list.filter((s) => s.product_id === productId);
+    return list;
+  }, [rows, q, status, priority, productId]);
+
+  const shared = {
+    rows,
+    loading,
+    error,
+    filteredRows,
+    q,
+    setQ,
+    status,
+    setStatus,
+    priority,
+    setPriority,
+    productId,
+    setProductId,
+    products,
+    reload: load,
+  };
+
+  return (
+    <div>
+      <Topbar title="改进跟踪" subtitle="改进建议 · 同功能两视图（流程 / 列表）" />
+
+      <div className="px-6 pt-4">
+        <div className="inline-flex items-center gap-1 bg-bg border border-border rounded p-1">
+          <button
+            onClick={() => setView("flow")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] ${
+              view === "flow" ? "bg-primary text-white" : "text-ink-2 hover:text-primary"
+            }`}
+          >
+            <ClipboardList size={13} /> 流程视图
+          </button>
+          <button
+            onClick={() => setView("list")}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] ${
+              view === "list" ? "bg-primary text-white" : "text-ink-2 hover:text-primary"
+            }`}
+          >
+            <FileText size={13} /> 列表视图
+          </button>
+        </div>
+      </div>
+
+      {view === "flow" ? <FlowView {...shared} /> : <ListView {...shared} />}
+    </div>
+  );
+}
+
+/* ==================== 列表视图（共享数据，前端分页） ==================== */
+
+interface TrackingShared {
+  rows: Suggestion[];
+  loading: boolean;
+  error: string | null;
+  filteredRows: Suggestion[];
+  q: string;
+  setQ: (v: string) => void;
+  status: string;
+  setStatus: (v: string) => void;
+  priority: string;
+  setPriority: (v: string) => void;
+  productId: string;
+  setProductId: (v: string) => void;
+  products: { product_id: string; product_title: string | null }[];
+  reload: () => void;
+}
+
+function ListView({
+  rows,
+  loading,
+  error,
+  filteredRows,
+  q,
+  setQ,
+  status,
+  setStatus,
+  priority,
+  setPriority,
+  productId,
+  setProductId,
+  products,
+  reload,
+}: TrackingShared) {
+  const [page, setPage] = useState(1);
+  const [qInput, setQInput] = useState("");
+  const [editing, setEditing] = useState<Suggestion | null>(null);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const pageRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const applySearch = () => {
     setPage(1);
@@ -127,7 +194,7 @@ function ListView() {
   const handleConfirm = async (s: Suggestion) => {
     try {
       await api.confirmSuggestion(s.id);
-      await load();
+      reload();
     } catch (e) {
       alert(e instanceof Error ? e.message : String(e));
     }
@@ -155,7 +222,7 @@ function ListView() {
         <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} title="状态筛选">
           <option value="">全部状态</option>
           {SUG_FLOW.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>{SUG_FLOW_LABEL[s] || s}</option>
           ))}
         </select>
         <select className={inputCls} value={priority} onChange={(e) => { setPriority(e.target.value); setPage(1); }} title="优先级筛选">
@@ -176,7 +243,7 @@ function ListView() {
         <button onClick={resetFilters} className="px-2.5 py-1.5 rounded border border-border text-[12px] text-ink-2 hover:border-primary">
           重置
         </button>
-        <span className="ml-auto text-[11px] text-ink-3">共 {total} 条</span>
+        <span className="ml-auto text-[11px] text-ink-3">共 {filteredRows.length} 条</span>
       </div>
 
       {/* 列表 */}
@@ -198,7 +265,7 @@ function ListView() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((s) => (
+              {pageRows.map((s) => (
                 <tr key={s.id} className="border-b border-border/60 hover:bg-bg">
                   <td className="py-2.5 pl-4 pr-3">
                     <button
@@ -241,8 +308,8 @@ function ListView() {
         </div>
       )}
 
-      {/* 分页 */}
-      {total > PAGE_SIZE && (
+      {/* 分页（前端分页） */}
+      {filteredRows.length > PAGE_SIZE && (
         <div className="flex items-center justify-center gap-3 mt-4">
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -268,7 +335,7 @@ function ListView() {
           onClose={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
-            await load();
+            reload();
           }}
         />
       )}
@@ -278,7 +345,8 @@ function ListView() {
 
 /* ==================== 建议模态框（详情 + 状态流转 + 编辑） ==================== */
 
-function SuggestionModal({
+/** 导出供其他页复用（如改进机会「跟踪」→ 点击打开） */
+export function SuggestionModal({
   sug,
   onClose,
   onSaved,
@@ -389,7 +457,7 @@ function SuggestionModal({
                       : "bg-card border-border text-ink-3 hover:border-primary"
                   }`}
                 >
-                  {s}
+                  {SUG_FLOW_LABEL[s] || s}
                 </button>
               ))}
               <button
@@ -536,56 +604,27 @@ function SuggestionModal({
   );
 }
 
-/* ==================== 流程视图（闭环跟踪看板 + 效果曲线入口） ==================== */
+/* ==================== 流程视图（建议看板） ==================== */
 
-const TASK_COLS = [
-  { key: "open", label: "待处理" },
-  { key: "in_progress", label: "进行中" },
-  { key: "done", label: "已完成" },
-  { key: "verified", label: "已验证" },
-  { key: "cancelled", label: "已取消" },
-];
+function FlowView({
+  rows,
+  loading,
+  error,
+  reload,
+}: {
+  rows: Suggestion[];
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
+}) {
+  const [editing, setEditing] = useState<Suggestion | null>(null);
 
-function FlowView() {
-  const [effects, setEffects] = useState<ClosedLoopEffect[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [movingId, setMovingId] = useState<number | null>(null);
-  const storeId = useStoreId();
-
-  const load = useCallback(async () => {
-    setLoading(true);
+  const handleOpenModal = async (s: Suggestion) => {
     try {
-      const rows = await api.closedLoopEffects(storeId);
-      setEffects(rows as ClosedLoopEffect[]);
-      setError(null);
+      const full = await api.suggestion(s.id);
+      setEditing(full as Suggestion);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [storeId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const withMetrics = useMemo(() => effects.filter((e) => (e.metrics || []).length > 0), [effects]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const selected = withMetrics.find((e) => e.task_id === selectedId) || withMetrics[0] || null;
-
-  const handleAdvance = async (e: ClosedLoopEffect) => {
-    const idx = TASK_COLS.findIndex((c) => c.key === e.status);
-    if (idx < 0 || idx >= TASK_COLS.length - 1) return;
-    const next = TASK_COLS[idx + 1].key;
-    setMovingId(e.task_id);
-    try {
-      await api.updateTask(e.task_id, { status: next });
-      await load();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
-    } finally {
-      setMovingId(null);
+      alert(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -594,56 +633,49 @@ function FlowView() {
 
   return (
     <div className="px-6 pt-4 pb-6 space-y-3">
-      {effects.length === 0 ? (
-        <AsyncState msg="暂无闭环任务" />
+      {rows.length === 0 ? (
+        <AsyncState msg="暂无建议，请先运行建议生成或在改进机会中跟踪" />
       ) : (
         <>
+          {/* 看板：按建议状态分组（共享数据源） */}
           <div className="grid grid-cols-5 gap-3">
-            {TASK_COLS.map((col) => {
-              const items = effects.filter((e) => e.status === col.key);
+            {FLOW_COLS.map((col) => {
+              const items = rows.filter((s) => (s.status || "draft") === col.key);
               return (
-                <div key={col.key} className="bg-bg border border-border rounded p-2.5">
+                <div
+                  key={col.key}
+                  className="bg-bg border border-border rounded p-2.5 min-h-[140px]"
+                >
                   <div className="flex items-center justify-between px-1 pb-2">
                     <span className="text-[12px] font-semibold text-ink">{col.label}</span>
                     <span className="text-[11px] text-ink-3 bg-card border border-border rounded-full px-1.5">{items.length}</span>
                   </div>
                   <div className="space-y-2">
-                    {items.map((t) => (
-                      <div key={t.task_id} className="bg-card border border-border rounded p-2.5">
-                        <div className="flex items-start gap-1.5">
-                          <div className="text-[12px] font-medium text-ink leading-snug">{t.task_title}</div>
-                          {t.effect_verdict && t.effect_verdict !== "pending" && <VerdictBadge v={t.effect_verdict} />}
+                    {items.map((s) => (
+                      <div key={s.id} className="bg-card border border-border rounded p-2.5 cursor-pointer" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          onClick={() => handleOpenModal(s)}
+                          className="text-left w-full"
+                          title="点击打开建议详情 / 状态流转"
+                        >
+                          <span className="block text-[12px] font-medium text-ink leading-snug hover:text-primary hover:underline">
+                            {s.title}
+                          </span>
+                        </button>
+                        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                          {s.product_id && <span className="tabular text-[10px] text-ink-3">{s.product_id}</span>}
+                          <PriorityTag p={s.priority || "P2"} />
                         </div>
-                        {t.suggestion_title && (
-                          <div className="text-[11px] text-ink-3 mt-1 truncate">来自：{t.suggestion_title}</div>
-                        )}
-                        {t.baseline_metric?.metric && (
-                          <div className="text-[11px] text-ink-3 mt-1">
-                            {t.baseline_metric.metric}：基线 {t.baseline_metric.baseline ?? "-"} → 目标 {t.baseline_metric.target ?? "-"}
-                          </div>
-                        )}
-                        <div className="flex items-center gap-2 mt-2">
-                          <span className="text-[11px] text-ink-3">{(t.metrics || []).length} 条效果记录</span>
-                          {t.data_source === "demo" && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-[#B45309] text-[10px]" title="demo 演示数据，非真实回测">
-                              demo
-                            </span>
+                        <div className="flex items-center gap-2 mt-1.5">
+                          {s.created_at && (
+                            <span className="tabular text-[10px] text-ink-3">跟踪日 {s.created_at.slice(0, 10)}</span>
                           )}
-                          {t.data_source === "auto" && (
-                            <span className="px-1.5 py-0.5 rounded-full bg-pos-soft text-[#16A34A] text-[10px]" title="真实数据自动回测">
-                              auto
-                            </span>
-                          )}
-                          {col.key !== "cancelled" && col.key !== "verified" && (
-                            <button
-                              onClick={() => handleAdvance(t)}
-                              disabled={movingId === t.task_id}
-                              className="ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary-soft text-primary text-[11px] hover:bg-primary hover:text-white disabled:opacity-60"
-                              title="推进到下一状态"
-                            >
-                              {movingId === t.task_id ? "…" : "推进"} <ChevronRight size={11} />
-                            </button>
-                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1.5">
+                          <span className="quoted text-[10px] text-ink-3">来自</span>
+                          <span className="text-[10px] text-ink-2 truncate">
+                            {s.source === "manual" ? "人工跟踪" : "AI 生成"}
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -655,113 +687,20 @@ function FlowView() {
               );
             })}
           </div>
-
-          <Card
-            title="效果曲线"
-            hint={
-              selected
-                ? `${selected.baseline_metric?.metric ?? "声量占比"} · 基线 ${selected.baseline_metric?.baseline ?? "-"} → 目标 ${selected.baseline_metric?.target ?? "-"}`
-                : "选择有效果记录的任务"
-            }
-          >
-            <div className="flex items-center gap-2 mb-3">
-              <select
-                value={selected?.task_id ?? ""}
-                onChange={(e) => setSelectedId(Number(e.target.value))}
-                className="border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
-              >
-                {(withMetrics.length ? withMetrics : effects).map((t) => (
-                  <option key={t.task_id} value={t.task_id}>{t.task_title}</option>
-                ))}
-              </select>
-              {selected && <StatusTag s={selected.status} />}
-              {selected?.effect_verdict && <VerdictBadge v={selected.effect_verdict} />}
-            </div>
-            {!selected ? (
-              <div className="py-10 text-center text-[12px] text-ink-3">暂无效果曲线数据</div>
-            ) : (
-              <EChart height={300} option={effectLine(selected)} />
-            )}
-          </Card>
         </>
       )}
+
+      {editing && (
+        <SuggestionModal
+          sug={editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            reload();
+          }}
+        />
+      )}
     </div>
-  );
-}
-
-function effectLine(effect: ClosedLoopEffect): echarts.EChartsOption {
-  const pts = (effect.metrics || []).filter((m) => m.share_pct != null);
-  const baseline = effect.baseline_metric?.baseline;
-  const target = effect.baseline_metric?.target;
-  const markData: any[] = [];
-  if (baseline != null) {
-    markData.push({
-      yAxis: baseline,
-      silent: true,
-      lineStyle: { color: COLORS.neg, type: "dashed", width: 1 },
-      label: { formatter: `基线 ${baseline}`, color: COLORS.neg, fontSize: 10, position: "start" },
-    });
-  }
-  if (target != null) {
-    markData.push({
-      yAxis: target,
-      silent: true,
-      lineStyle: { color: COLORS.pos, type: "dashed", width: 1 },
-      label: { formatter: `目标 ${target}`, color: COLORS.pos, fontSize: 10, position: "start" },
-    });
-  }
-  return {
-    tooltip: {
-      trigger: "axis",
-      formatter: (p: any) =>
-        `${p?.[0]?.axisValue ?? ""}<br/>占比：<b>${p?.[0]?.value ?? "-"}%</b>` +
-        (p?.[0]?.data?.delta != null ? `<br/>Δ：${p[0].data.delta >= 0 ? "+" : ""}${p[0].data.delta}%点` : ""),
-    },
-    legend: { bottom: 0, icon: "roundRect", textStyle: { fontSize: 11, color: COLORS.text2 } },
-    grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
-    xAxis: {
-      type: "category",
-      data: pts.map((m) => dayLabel(m.date)),
-      boundaryGap: false,
-      axisLine: { lineStyle: { color: COLORS.grid } },
-      axisLabel: { color: COLORS.text2, fontSize: 11 },
-    },
-    yAxis: {
-      type: "value",
-      axisLabel: { color: COLORS.text2, fontSize: 11, formatter: "{value}%" },
-      splitLine: { lineStyle: { color: COLORS.grid } },
-    },
-    series: [
-      {
-        name: "实际占比",
-        type: "line",
-        data: pts.map((m) => ({ value: m.share_pct, delta: m.delta })),
-        smooth: true,
-        symbol: "circle",
-        symbolSize: 7,
-        lineStyle: { color: COLORS.primary, width: 2 },
-        itemStyle: { color: COLORS.primary },
-        areaStyle: { color: "rgba(37,99,235,0.10)" },
-        markLine: { silent: true, symbol: "none", data: markData, label: { fontSize: 10 } },
-      },
-    ],
-  };
-}
-
-function VerdictBadge({ v }: { v: string }) {
-  const map: Record<string, string> = {
-    pending: "bg-slate-100 text-ink-3",
-    observing: "bg-amber-100 text-[#B45309]",
-    effective: "bg-pos-soft text-[#16A34A]",
-    ineffective: "bg-neg-soft text-neg",
-  };
-  const label: Record<string, string> = {
-    pending: "待验证", observing: "观察中", effective: "已见效", ineffective: "未见效",
-  };
-  return (
-    <span className={`px-1.5 py-0.5 rounded-full text-[10px] whitespace-nowrap ${map[v] || map.pending}`}>
-      {label[v] || v}
-    </span>
   );
 }
 

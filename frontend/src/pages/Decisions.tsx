@@ -14,6 +14,14 @@ import Topbar from "../components/layout/Topbar";
 import { useStoreId } from "../lib/storeFilter";
 
 const SUG_FLOW = ["draft", "reviewed", "approved", "implemented", "closed"];
+/** 状态英文键 → 中文展示（value 仍用英文键与后端交互） */
+const SUG_FLOW_LABEL: Record<string, string> = {
+  draft: "草稿",
+  reviewed: "已评审",
+  approved: "已批准",
+  implemented: "已实施",
+  closed: "已关闭",
+};
 
 const FACTOR_META: Record<keyof PriorityBasis["factors"], { label: string; weight: number }> = {
   opportunity: { label: "机会分(含退货率)", weight: 0.3 },
@@ -126,7 +134,7 @@ export default function Decisions() {
         <select className={inputCls} value={status} onChange={(e) => { setStatus(e.target.value); setExpandedId(null); }} title="按状态筛选">
           <option value="">全部状态</option>
           {SUG_FLOW.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>{SUG_FLOW_LABEL[s] || s}</option>
           ))}
         </select>
         <span className="ml-auto text-[11px] text-ink-3">共 {rows.length} 条 · 公式 0.3×机会+0.25×趋势+0.2×退货+0.15×好评+0.1×可解决</span>
