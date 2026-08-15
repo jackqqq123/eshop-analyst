@@ -1,0 +1,43 @@
+"""FastAPI 应用入口（lifespan 初始化外部客户端 + 挂路由）"""
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.lifespan import lifespan
+from app.api.routers import (
+    closed_loop,
+    dashboard,
+    meta,
+    opportunities,
+    reports,
+    suggestions,
+    topics,
+    voices,
+)
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="eshop-analyst", version="0.1.0", lifespan=lifespan)
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    app.include_router(meta.router)
+    app.include_router(voices.router)
+    app.include_router(topics.router)
+    app.include_router(opportunities.router)
+    app.include_router(suggestions.router)
+    app.include_router(closed_loop.router)
+    app.include_router(reports.router)
+    app.include_router(dashboard.router)
+
+    return app
+
+
+app = create_app()

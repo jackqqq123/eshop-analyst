@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>改进建议 · 小熊电器客户原声洞察平台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <span class="logo-mark">🐻</span>
+        <span>小熊电器</span>
+      </div>
+      <div class="sub">客户原声洞察平台</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">产品</div>
+      <a href="index.html" class="nav-item"><span class="ic">🏠</span> 原型导航</a>
+      <div class="nav-group">分析</div>
+      <a href="overview.html" class="nav-item"><span class="ic">📊</span> 概览</a>
+      <a href="topics.html" class="nav-item"><span class="ic">🔍</span> 主题挖掘</a>
+      <a href="opportunities.html" class="nav-item"><span class="ic">🎯</span> 改进机会</a>
+      <a href="suggestions.html" class="nav-item active"><span class="ic">📝</span> 改进建议</a>
+      <div class="nav-group">运营</div>
+      <a href="reports.html" class="nav-item"><span class="ic">📄</span> 报告中心</a>
+      <a href="closed-loop.html" class="nav-item"><span class="ic">🔄</span> 闭环跟踪</a>
+      <a href="settings.html" class="nav-item"><span class="ic">⚙️</span> 设置</a>
+    </nav>
+    <div class="sidebar-foot">原型 · 2026-08 批次</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <span class="title">改进建议</span>
+      <span class="spacer"></span>
+      <div class="filters">
+        <select>
+          <option>状态 · 全部</option>
+          <option>草稿</option>
+          <option>已评审</option>
+          <option>已批准</option>
+          <option>已实施</option>
+          <option>已关闭</option>
+        </select>
+        <select>
+          <option>优先级 · 全部</option>
+          <option>P0</option>
+          <option>P1</option>
+          <option>P2</option>
+        </select>
+        <button class="btn primary">✦ 批量生成建议</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="prototype-note">
+        改进建议由 <b>LLM 基于聚类主题 + 代表原声 + 机会评分自动生成</b>（结构化 JSON）。
+        支持<b>人工编辑、确认、补充</b> —— 人工字段优先于 AI，避免 AI 误判。点击建议卡片打开编辑弹窗。
+      </div>
+
+      <!-- 建议 1 -->
+      <div class="suggestion-card" onclick="document.getElementById('modal').classList.add('open')">
+        <div class="s-head">
+          <span class="badge pri-p0">P0</span>
+          <span class="s-title">抽水器充电电路可靠性优化</span>
+          <span class="s-prod">抽水器 · 充电故障</span>
+          <span class="spacer"></span>
+          <span class="badge amber">已评审</span>
+          <span class="badge gray">AI 生成</span>
+        </div>
+        <div class="s-body">
+          <b>问题描述：</b>132 条投诉（占 12%）反馈充不进电/指示灯异常/充一宿无效，部分更换充电器后仍无效。<br>
+          <b>根因假设：</b>【假设】充电管理电路对充电器兼容性差 + 电池保护板触发后无法自动恢复。<br>
+          <b>改进措施：</b>① 优化充电管理 IC 与电池保护板恢复逻辑；② 增加充电状态指示灯状态定义并在说明书中说明；③ 客服话术补充「长按复位」引导。<br>
+          <b>预期收益：</b>预计降低该主题投诉 40-60%，减少售后返修成本。
+        </div>
+        <div class="s-foot">
+          涉及部门：研发 · 品控 · 客服　|　机会分 82.4　|　生成 2026-08-14 21:35
+          <span class="spacer"></span>
+          <button class="btn sm">✎ 编辑</button>
+          <button class="btn sm">创建闭环任务</button>
+        </div>
+      </div>
+
+      <!-- 建议 2 -->
+      <div class="suggestion-card" onclick="document.getElementById('modal').classList.add('open')">
+        <div class="s-head">
+          <span class="badge pri-p0">P0</span>
+          <span class="s-title">养生壶盖连接结构加强</span>
+          <span class="s-prod">养生壶 · 壶盖解体</span>
+          <span class="spacer"></span>
+          <span class="badge green">已批准</span>
+          <span class="badge gray">AI 生成</span>
+        </div>
+        <div class="s-body">
+          <b>问题描述：</b>88 条反馈壶盖用十几次就解体、螺丝脱在滤网里。<br>
+          <b>根因假设：</b>【假设】壶盖铰链固定点应力集中，频繁开合后螺丝疲劳松动。<br>
+          <b>改进措施：</b>① 铰链连接改为嵌件注塑 + 防松螺母；② 关键螺丝增加螺纹胶；③ 结构件做 2 万次开合寿命测试。<br>
+          <b>预期收益：</b>预计降低壶盖解体投诉 60%+，避免「用十几次就坏」的负面口碑扩散。
+        </div>
+        <div class="s-foot">
+          涉及部门：结构研发 · 品控　|　机会分 68.0　|　生成 2026-08-14 21:36
+          <span class="spacer"></span>
+          <button class="btn sm">✎ 编辑</button>
+          <button class="btn sm">创建闭环任务</button>
+        </div>
+      </div>
+
+      <!-- 建议 3 -->
+      <div class="suggestion-card" onclick="document.getElementById('modal').classList.add('open')">
+        <div class="s-head">
+          <span class="badge pri-p0">P0</span>
+          <span class="s-title">电饭煲内胆涂层耐磨升级</span>
+          <span class="s-prod">电饭煲 · 涂层脱落</span>
+          <span class="spacer"></span>
+          <span class="badge blue">草稿</span>
+          <span class="badge amber">人工已编辑</span>
+        </div>
+        <div class="s-body">
+          <b>问题描述：</b>77 条反馈内胆涂层脱落/掉漆，用户担忧健康与耐用性。<br>
+          <b>根因假设：</b>【假设】涂层附着力不足，或用户使用金属勺/钢丝球清洗。<br>
+          <b>改进措施：</b>① 更换高附着力涂层工艺（如 PFA/进口涂层）；② 内胆改蜂窝纹 + 附赠木质饭勺；③ 说明书强化「禁用金属餐具」提示。<br>
+          <b>预期收益：</b>预计降低涂层投诉 50%，减少退换货损失。
+        </div>
+        <div class="s-foot">
+          涉及部门：材料研发 · 品控 · 供应链　|　机会分 61.2　|　生成 2026-08-14 21:37 · 人工修改 08-15 09:20
+          <span class="spacer"></span>
+          <button class="btn sm">✎ 编辑</button>
+          <button class="btn sm">创建闭环任务</button>
+        </div>
+      </div>
+
+      <!-- 编辑弹窗（示意，静态打开） -->
+      <div class="modal-mask open" id="modal">
+        <div class="modal">
+          <div class="modal-head">
+            <h3>编辑改进建议</h3>
+            <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="flex mb16">
+              <span class="badge pri-p0">P0</span>
+              <span class="small text-3">抽水器 · 充电故障 · 机会分 82.4</span>
+            </div>
+            <div class="dual-col">
+              <!-- AI 生成区 -->
+              <div class="panel ai">
+                <h4>🤖 AI 生成 <span class="badge gray" style="font-size:10px">只读</span></h4>
+                <div class="fld">
+                  <div class="fld-label">标题</div>
+                  <textarea>抽水器充电电路可靠性优化</textarea>
+                </div>
+                <div class="fld">
+                  <div class="fld-label">问题描述</div>
+                  <textarea>132 条投诉（占 12%）反馈充不进电/指示灯异常/充一宿无效，部分更换充电器后仍无效。</textarea>
+                </div>
+                <div class="fld">
+                  <div class="fld-label">根因假设</div>
+                  <textarea>【假设】充电管理电路对充电器兼容性差 + 电池保护板触发后无法自动恢复。</textarea>
+                </div>
+                <div class="fld">
+                  <div class="fld-label">改进措施</div>
+                  <textarea>① 优化充电管理 IC；② 增加指示灯状态定义；③ 客服话术补充长按复位引导。</textarea>
+                </div>
+                <div class="fld">
+                  <div class="fld-label">预期收益 / 涉及部门</div>
+                  <textarea>预计降低投诉 40-60%　·　研发 / 品控 / 客服</textarea>
+                </div>
+              </div>
+              <!-- 人工编辑区 -->
+              <div class="panel manual">
+                <h4>✍️ 人工编辑 <span class="badge amber" style="font-size:10px">覆盖优先</span></h4>
+                <div class="fld">
+                  <div class="fld-label">标题</div>
+                  <textarea>抽水器充电电路与电池保护板可靠性优化</textarea>
+                </div>
+                <div class="fld">
+                  <div class="fld-label">问题描述</div>
+                  <textarea>132 条投诉（占 12%）反馈充不进电/指示灯异常/充一宿无效。客服确认部分用户更换原装充电器仍无效。</textarea>
+                </div>
+                <div class="fld">
+                  <div class="fld-label">根因假设</div>
+                  <textarea>【假设】充电管理电路对兼容充电器适配差；电池保护板触发欠压保护后无法自动恢复，需断电重启。</textarea>
+                </div>
+                <div class="fld">
+                  <div class="fld-label">改进措施</div>
+                  <textarea>① 优化充电管理 IC 兼容性与电池保护恢复逻辑（研发）；② 增加「长按复位」应急方案并入说明书（品控）；③ 客服统一话术引导先断电重启再判断（客服）。</textarea>
+                </div>
+                <div class="fld">
+                  <div class="fld-label">预期收益 / 涉及部门</div>
+                  <textarea>预计降低该主题投诉 40-60%，减少售后返修成本　·　研发 / 品控 / 客服</textarea>
+                </div>
+              </div>
+            </div>
+            <div class="mt8 small text-3">提示：人工编辑后导出与报告以「人工字段」为准；AI 原始输出存档可追溯。</div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn">取消</button>
+            <button class="btn">保存草稿</button>
+            <button class="btn primary">确认建议</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

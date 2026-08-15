@@ -1,0 +1,51 @@
+# eshop-analyst 基础设施配置（OmegaConf，敏感项从 .env 注入）
+
+logging:
+  console:
+    enable: true
+    level: INFO
+
+# PostgreSQL 数仓库（eshop）
+db_eshop:
+  host: 127.0.0.1
+  port: 5432
+  user: postgres
+  password: postgres
+  database: eshop
+
+# Qdrant 向量库（原声向量缓存 + 检索）
+qdrant:
+  host: 127.0.0.1
+  port: 6333
+  embedding_size: 512
+  collection_voice: eshop_voice
+
+# Embedding：provider=local 用本地小模型（bge-small-zh-v1.5, 512 维，经 hf-mirror 下载）
+embedding:
+  provider: local
+  base_url: ""
+  model: BAAI/bge-small-zh-v1.5
+  api_key: ${oc.env:EMBEDDING_API_KEY, ''}
+
+# Elasticsearch 全文检索（原声内容 IK 分词，可选）
+es:
+  host: 127.0.0.1
+  port: 9200
+  index_name: voice_index
+
+# LLM：OpenAI 兼容 /v1/chat/completions（默认 DeepSeek；运行期可由设置界面覆盖）
+llm:
+  provider: deepseek
+  model_name: deepseek-v4-flash
+  api_key: ${oc.env:LLM_API_KEY, ''}
+  base_url: https://api.deepseek.com/v1
+
+# 聚类引擎参数（HDBSCAN，见 app/services/clustering/clusterer.py）
+cluster:
+  min_cluster_size: 12
+  min_samples: 5
+  cluster_selection_epsilon: 0.15
+  rematch_threshold: 0.55
+  min_clusters: 8
+  max_clusters: 25
+  max_noise_ratio: 0.4

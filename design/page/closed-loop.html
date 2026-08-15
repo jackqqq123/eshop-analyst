@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>闭环跟踪 · 小熊电器客户原声洞察平台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <span class="logo-mark">🐻</span>
+        <span>小熊电器</span>
+      </div>
+      <div class="sub">客户原声洞察平台</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">产品</div>
+      <a href="index.html" class="nav-item"><span class="ic">🏠</span> 原型导航</a>
+      <div class="nav-group">分析</div>
+      <a href="overview.html" class="nav-item"><span class="ic">📊</span> 概览</a>
+      <a href="topics.html" class="nav-item"><span class="ic">🔍</span> 主题挖掘</a>
+      <a href="opportunities.html" class="nav-item"><span class="ic">🎯</span> 改进机会</a>
+      <a href="suggestions.html" class="nav-item"><span class="ic">📝</span> 改进建议</a>
+      <div class="nav-group">运营</div>
+      <a href="reports.html" class="nav-item"><span class="ic">📄</span> 报告中心</a>
+      <a href="closed-loop.html" class="nav-item active"><span class="ic">🔄</span> 闭环跟踪</a>
+      <a href="settings.html" class="nav-item"><span class="ic">⚙️</span> 设置</a>
+    </nav>
+    <div class="sidebar-foot">原型 · 2026-08 批次</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <span class="title">闭环跟踪</span>
+      <span class="spacer"></span>
+      <div class="filters">
+        <button class="btn primary">＋ 新建任务</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="prototype-note">
+        将<b>采纳的改进建议关联到产品迭代任务</b>，跟踪改进后该主题声量变化，形成
+        <b>「发现 → 建议 → 改进 → 验证」的 PDCA 闭环</b>。下图演示改进前后投诉占比变化。
+      </div>
+
+      <!-- 效果曲线 -->
+      <div class="card">
+        <div class="card-title">闭环效果验证
+          <span class="hint">电饭煲 · 涂层脱落投诉占比 · 基线 7.0% → 目标 3.5%</span>
+        </div>
+        <svg class="line-chart" viewBox="0 0 760 220">
+          <line x1="60" y1="20" x2="60" y2="180" stroke="#E2E8F0"/>
+          <line x1="60" y1="180" x2="730" y2="180" stroke="#E2E8F0"/>
+          <!-- baseline 参考线 -->
+          <line x1="60" y1="42" x2="730" y2="42" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="68" y="36" font-size="11" fill="#EF4444" font-weight="600">基线 7.0%</text>
+          <!-- target 参考线 -->
+          <line x1="60" y1="104" x2="730" y2="104" stroke="#22C55E" stroke-width="1.5" stroke-dasharray="6 4"/>
+          <text x="68" y="98" font-size="11" fill="#16A34A" font-weight="600">目标 3.5%</text>
+          <!-- 改进前：缓降 -->
+          <polyline points="140,52 280,60 420,66" fill="none" stroke="#94A3B8" stroke-width="2.5" stroke-dasharray="4 4"/>
+          <text x="280" y="40" text-anchor="middle" font-size="10" fill="#94A3B8">改进前（无干预）</text>
+          <!-- 改进后：陡降 -->
+          <polyline points="420,66 520,96 620,126 720,138" fill="none" stroke="#2563EB" stroke-width="3"/>
+          <text x="560" y="112" font-size="10" fill="#2563EB" font-weight="600">改进后 · 已实施迭代</text>
+          <!-- 里程碑标记 -->
+          <circle cx="420" cy="66" r="4.5" fill="#2563EB"/>
+          <text x="420" y="54" text-anchor="middle" font-size="10" fill="#2563EB" font-weight="600">发布</text>
+          <circle cx="620" cy="126" r="4.5" fill="#16A34A"/>
+          <text x="620" y="146" text-anchor="middle" font-size="10" fill="#16A34A">验证有效</text>
+          <text x="140" y="198" text-anchor="middle" font-size="11" fill="#64748B">W1</text>
+          <text x="280" y="198" text-anchor="middle" font-size="11" fill="#64748B">W2</text>
+          <text x="420" y="198" text-anchor="middle" font-size="11" fill="#64748B">W3</text>
+          <text x="560" y="198" text-anchor="middle" font-size="11" fill="#64748B">W4</text>
+          <text x="680" y="198" text-anchor="middle" font-size="11" fill="#64748B">W5</text>
+        </svg>
+        <div class="legend">
+          <span><i class="dot" style="background:#EF4444"></i> 基线</span>
+          <span><i class="dot" style="background:#22C55E"></i> 目标</span>
+          <span><i class="dot" style="background:#94A3B8"></i> 无干预走势</span>
+          <span><i class="dot" style="background:#2563EB"></i> 改进后实际</span>
+        </div>
+        <div class="mt8 small text-3">注：3 日窗口演示数据为模拟，正式版按周采集真实声量占比，改进后占比呈下降趋势即验证有效。</div>
+      </div>
+
+      <!-- 任务看板 -->
+      <div class="section-title">任务看板 <span class="small text-3">8 条建议 · 3 条进入闭环</span></div>
+      <div class="board">
+        <div class="board-col">
+          <h4>进行中 <span class="cnt">2</span></h4>
+          <div class="board-task">
+            <div class="t-title">抽水器充电电路优化</div>
+            <div class="t-meta">
+              <div>负责人：张工 · 研发</div>
+              <div>截止：2026-08-20</div>
+              <div class="metric">基线 12.0% → 目标 6.0%</div>
+            </div>
+          </div>
+          <div class="board-task">
+            <div class="t-title">壶盖结构加强</div>
+            <div class="t-meta">
+              <div>负责人：李工 · 结构</div>
+              <div>截止：2026-08-25</div>
+              <div class="metric">基线 8.0% → 目标 4.0%</div>
+            </div>
+          </div>
+        </div>
+        <div class="board-col">
+          <h4>已实施 <span class="cnt">2</span></h4>
+          <div class="board-task">
+            <div class="t-title">涂层耐磨工艺升级</div>
+            <div class="t-meta">
+              <div>负责人：王工 · 材料</div>
+              <div>已发布：2026-08-10</div>
+              <div class="metric">基线 7.0% → 当前 4.9%</div>
+            </div>
+          </div>
+          <div class="board-task">
+            <div class="t-title">漏水密封件改进</div>
+            <div class="t-meta">
+              <div>负责人：赵工 · 结构</div>
+              <div>已发布：2026-08-12</div>
+              <div class="metric">基线 5.5% → 当前 4.1%</div>
+            </div>
+          </div>
+        </div>
+        <div class="board-col">
+          <h4>已验证 <span class="cnt">1</span></h4>
+          <div class="board-task" style="border-color:#22C55E">
+            <div class="t-title">煮饭口感优化</div>
+            <div class="t-meta">
+              <div>负责人：陈工 · 软件</div>
+              <div>验证：2026-08-14 ✓</div>
+              <div class="metric">锅巴投诉 -2.1pp ✓</div>
+            </div>
+          </div>
+        </div>
+        <div class="board-col">
+          <h4>待处理 <span class="cnt">1</span></h4>
+          <div class="board-task">
+            <div class="t-title">异味材质排查</div>
+            <div class="t-meta">
+              <div>负责人：未指派</div>
+              <div>建议待批准</div>
+              <div class="metric">基线 5.0%</div>
+            </div>
+          </div>
+        </div>
+        <div class="board-col">
+          <h4>已关闭 <span class="cnt">1</span></h4>
+          <div class="board-task" style="opacity:.7">
+            <div class="t-title">噪音说明补充</div>
+            <div class="t-meta">
+              <div>客服话术 + 说明书</div>
+              <div>关闭：2026-08-02</div>
+              <div class="metric">噪音投诉 -0.8pp</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

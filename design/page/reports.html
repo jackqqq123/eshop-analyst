@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>报告中心 · 小熊电器客户原声洞察平台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <span class="logo-mark">🐻</span>
+        <span>小熊电器</span>
+      </div>
+      <div class="sub">客户原声洞察平台</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">产品</div>
+      <a href="index.html" class="nav-item"><span class="ic">🏠</span> 原型导航</a>
+      <div class="nav-group">分析</div>
+      <a href="overview.html" class="nav-item"><span class="ic">📊</span> 概览</a>
+      <a href="topics.html" class="nav-item"><span class="ic">🔍</span> 主题挖掘</a>
+      <a href="opportunities.html" class="nav-item"><span class="ic">🎯</span> 改进机会</a>
+      <a href="suggestions.html" class="nav-item"><span class="ic">📝</span> 改进建议</a>
+      <div class="nav-group">运营</div>
+      <a href="reports.html" class="nav-item active"><span class="ic">📄</span> 报告中心</a>
+      <a href="closed-loop.html" class="nav-item"><span class="ic">🔄</span> 闭环跟踪</a>
+      <a href="settings.html" class="nav-item"><span class="ic">⚙️</span> 设置</a>
+    </nav>
+    <div class="sidebar-foot">原型 · 2026-08 批次</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <span class="title">报告中心</span>
+      <span class="spacer"></span>
+      <div class="filters">
+        <button class="btn primary">＋ 新建报告</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="prototype-note">
+        自动生成 <b>周报/月报</b>：品类声量总览 + Top 问题聚类 + 改进建议清单 + 闭环跟踪状态。
+        LLM 生成执行摘要，可导出 PPT/PDF 直接用于产品评审会。
+      </div>
+
+      <div class="grid grid-2">
+        <!-- 生成表单 -->
+        <div class="card">
+          <div class="card-title">生成新报告</div>
+          <div class="form-row">
+            <label>报告类型</label>
+            <select>
+              <option>周报（每周）</option>
+              <option>月报（每月）</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>报告范围</label>
+            <select>
+              <option>全品类</option>
+              <option>养生壶</option>
+              <option>电饭煲</option>
+              <option>抽水器</option>
+              <option>内衣洗衣机</option>
+              <option>破壁机</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>统计周期</label>
+            <div class="flex">
+              <input type="text" value="2026-08-01" style="width:110px"> ~
+              <input type="text" value="2026-08-07" style="width:110px">
+            </div>
+          </div>
+          <div class="form-row">
+            <label>报告标题</label>
+            <input type="text" value="小熊电器 2026-08 第1周 客户原声洞察周报">
+          </div>
+          <div class="flex mt16">
+            <button class="btn primary">✦ 生成报告</button>
+            <span class="small text-3">含 LLM 执行摘要 + 图表</span>
+          </div>
+        </div>
+
+        <!-- 历史报告 -->
+        <div class="card">
+          <div class="card-title">历史报告</div>
+          <table class="data">
+            <tr><th>标题</th><th>类型</th><th>周期</th><th>状态</th><th style="width:120px">操作</th></tr>
+            <tr>
+              <td>小熊电器 2026-08 第1周 客户原声洞察周报</td>
+              <td><span class="badge blue">周报</span></td>
+              <td>08-01~08-07</td>
+              <td><span class="badge green">已完成</span></td>
+              <td>
+                <button class="btn sm">PPT</button>
+                <button class="btn sm">PDF</button>
+              </td>
+            </tr>
+            <tr>
+              <td>小熊电器 2026-07 客户原声洞察月报</td>
+              <td><span class="badge gray">月报</span></td>
+              <td>07-01~07-31</td>
+              <td><span class="badge green">已完成</span></td>
+              <td>
+                <button class="btn sm">PPT</button>
+                <button class="btn sm">PDF</button>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- 报告预览 -->
+      <div class="card mt16">
+        <div class="card-title">报告预览 · 小熊电器 2026-08 第1周 客户原声洞察周报
+          <span class="hint">生成时间 2026-08-07 09:30 · 全品类</span>
+        </div>
+
+        <div class="section-title" style="font-size:13px">LLM 执行摘要</div>
+        <div class="card" style="background:#F8FAFC;border-style:dashed">
+          <div class="small text-2" style="line-height:1.8">
+            本周共采集客户原声 <b>1,101 条</b>（去重后），识别投诉原声 <b>326 条</b>，占比 29.6%，
+            较情感标签口径多识别 91 条藏匿投诉。聚类得到 <b>18 个反馈主题</b>，其中 3 个主题声量占比超 5%：
+            抽水器<b>充电故障</b>（12.0%）、养生壶<b>壶盖解体</b>（8.0%）、电饭煲<b>涂层脱落</b>（7.0%）。
+            <br><br>
+            改进机会评分显示 Top3 优先级为充电故障（82.4）、壶盖解体（68.0）、涂层脱落（61.2），
+            均建议 P0 立项。当前 8 条改进建议中 3 条已进入闭环跟踪，2 条已实施、1 条已验证有效
+            （涂层投诉占比较基线下降 2.1 个百分点）。建议本周内完成抽水器充电方案评审。
+          </div>
+        </div>
+
+        <div class="grid grid-2 mt16">
+          <div class="card">
+            <div class="card-title">Top10 反馈类型占比</div>
+            <div class="bars">
+              <div class="bar-row"><span class="b-label">充电故障</span><div class="bar-track"><div class="bar-fill neg" style="width:100%"></div></div><span class="b-val">12%</span></div>
+              <div class="bar-row mt8"><span class="b-label">壶盖解体</span><div class="bar-track"><div class="bar-fill neg" style="width:67%"></div></div><span class="b-val">8%</span></div>
+              <div class="bar-row mt8"><span class="b-label">涂层脱落</span><div class="bar-track"><div class="bar-fill neg" style="width:58%"></div></div><span class="b-val">7%</span></div>
+              <div class="bar-row mt8"><span class="b-label">煮饭锅巴</span><div class="bar-track"><div class="bar-fill neg" style="width:50%"></div></div><span class="b-val">6%</span></div>
+              <div class="bar-row mt8"><span class="b-label">漏水</span><div class="bar-track"><div class="bar-fill neg" style="width:46%"></div></div><span class="b-val">5.5%</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">改进建议清单（Top3）</div>
+            <table class="data">
+              <tr><th>优先级</th><th>建议</th><th>状态</th></tr>
+              <tr><td><span class="badge pri-p0">P0</span></td><td>抽水器充电电路可靠性优化</td><td><span class="badge amber">已评审</span></td></tr>
+              <tr><td><span class="badge pri-p0">P0</span></td><td>养生壶盖连接结构加强</td><td><span class="badge green">已批准</span></td></tr>
+              <tr><td><span class="badge pri-p0">P0</span></td><td>电饭煲内胆涂层耐磨升级</td><td><span class="badge blue">草稿</span></td></tr>
+            </table>
+            <div class="section-title" style="font-size:13px;margin-top:16px">闭环跟踪状态</div>
+            <div class="small text-2">
+              8 条建议 → 3 条已入闭环 · 2 条已实施 · 1 条已验证（涂层投诉占比 -2.1pp）
+            </div>
+          </div>
+        </div>
+
+        <div class="flex mt16">
+          <button class="btn primary">⬇ 导出 PPT</button>
+          <button class="btn">⬇ 导出 PDF</button>
+          <span class="spacer"></span>
+          <span class="small text-3">导出将包含：封面 · 品类声量总览 · Top10 · 优先级矩阵 · 建议清单 · 闭环状态</span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

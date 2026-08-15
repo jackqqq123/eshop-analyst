@@ -1,0 +1,117 @@
+"""eshop-analyst 主配置
+
+定义 conf/app_config.yaml 在程序中的结构化配置对象。项目启动后一次性完成
+配置文件加载和类型化转换，其他模块导入 app_config 即可按属性读取配置。
+
+敏感项（API Key）经 ${oc.env:...} 从根 .env 注入，不落盘明文到 YAML。
+"""
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+from omegaconf import OmegaConf
+
+# 本地 Embedding 模型加载前必须禁用 HF xet 并走镜像，否则会 hang。
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+
+
+@dataclass
+class DBConfig:
+    """PostgreSQL 连接配置"""
+
+    host: str
+    port: int
+    user: str
+    password: str
+    database: str
+
+
+@dataclass
+class QdrantConfig:
+    """Qdrant 连接与向量维度配置"""
+
+    host: str
+    port: int
+    embedding_size: int
+    collection_voice: str
+
+
+@dataclass
+class EmbeddingConfig:
+    """Embedding 服务配置：provider=local / api"""
+
+    provider: str
+    base_url: str
+    model: str
+    api_key: str
+
+
+@dataclass
+class ESConfig:
+    """Elasticsearch 配置"""
+
+    host: str
+    port: int
+    index_name: str
+
+
+@dataclass
+class LLMConfig:
+    """大模型调用配置（OpenAI 兼容，运行期可由设置界面覆盖）"""
+
+    provider: str
+    model_name: str
+    api_key: str
+    base_url: str
+
+
+@dataclass
+class ClusterConfig:
+    """HDBSCAN 聚类引擎参数"""
+
+    min_cluster_size: int
+    min_samples: int
+    cluster_selection_epsilon: float
+    rematch_threshold: float
+    min_clusters: int
+    max_clusters: int
+    max_noise_ratio: float
+
+
+@dataclass
+class ConsoleConfig:
+    enable: bool
+    level: str
+
+
+@dataclass
+class LoggingConfig:
+    console: ConsoleConfig
+
+
+@dataclass
+class AppConfig:
+    """项目级总配置入口"""
+
+    logging: LoggingConfig
+    db_eshop: DBConfig
+    qdrant: QdrantConfig
+    embedding: EmbeddingConfig
+    es: ESConfig
+    llm: LLMConfig
+    cluster: ClusterConfig
+
+
+# 项目根目录（app/conf/app_config.py -> 项目根）
+project_root = Path(__file__).parents[2]
+
+# 先读 .env（含 GIT_REMOTE_URL、HF 镜像、LLM key 等）
+load_dotenv(project_root / ".env")
+
+config_file = project_root / "conf" / "app_config.yaml"
+context = OmegaConf.load(config_file)
+schema = OmegaConf.structured(AppConfig)
+app_config: AppConfig = OmegaConf.to_object(OmegaConf.merge(schema, context))

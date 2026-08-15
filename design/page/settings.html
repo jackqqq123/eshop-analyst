@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>设置 · 小熊电器客户原声洞察平台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <span class="logo-mark">🐻</span>
+        <span>小熊电器</span>
+      </div>
+      <div class="sub">客户原声洞察平台</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">产品</div>
+      <a href="index.html" class="nav-item"><span class="ic">🏠</span> 原型导航</a>
+      <div class="nav-group">分析</div>
+      <a href="overview.html" class="nav-item"><span class="ic">📊</span> 概览</a>
+      <a href="topics.html" class="nav-item"><span class="ic">🔍</span> 主题挖掘</a>
+      <a href="opportunities.html" class="nav-item"><span class="ic">🎯</span> 改进机会</a>
+      <a href="suggestions.html" class="nav-item"><span class="ic">📝</span> 改进建议</a>
+      <div class="nav-group">运营</div>
+      <a href="reports.html" class="nav-item"><span class="ic">📄</span> 报告中心</a>
+      <a href="closed-loop.html" class="nav-item"><span class="ic">🔄</span> 闭环跟踪</a>
+      <a href="settings.html" class="nav-item active"><span class="ic">⚙️</span> 设置</a>
+    </nav>
+    <div class="sidebar-foot">原型 · 2026-08 批次</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <span class="title">设置</span>
+      <span class="spacer"></span>
+      <span class="small text-3">系统配置</span>
+    </div>
+
+    <div class="content">
+      <div class="grid grid-2">
+        <!-- LLM 配置 -->
+        <div class="card">
+          <div class="card-title">LLM 模型配置
+            <span class="hint">用于主题命名 / 情感打标 / 建议生成</span>
+          </div>
+          <div class="form-row">
+            <label>提供商</label>
+            <select>
+              <option>DeepSeek</option>
+              <option>SiliconFlow</option>
+              <option>自定义（OpenAI 兼容）</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>模型</label>
+            <input type="text" value="deepseek-v4-flash">
+          </div>
+          <div class="form-row">
+            <label>API Key</label>
+            <input type="password" value="sk-••••••••••••••••" style="font-family:monospace">
+          </div>
+          <div class="form-row">
+            <label>Base URL</label>
+            <input type="text" value="https://api.deepseek.com">
+          </div>
+          <div class="form-row">
+            <label>温度</label>
+            <select>
+              <option>0.3（推荐 · 结构化输出）</option>
+              <option>0.7（更发散）</option>
+              <option>0.1（最保守）</option>
+            </select>
+          </div>
+          <div class="small text-3 mb16">API Key 仅保存在本地 conf/llm_settings.json（不入库），前端设置界面可随时修改，保存后立即生效。</div>
+          <button class="btn primary">保存配置</button>
+        </div>
+
+        <!-- 服务健康 -->
+        <div class="card">
+          <div class="card-title">服务连接健康
+            <span class="hint">各基础设施状态</span>
+          </div>
+          <table class="data">
+            <tr><th>服务</th><th>地址</th><th>状态</th><th style="width:110px">延迟</th></tr>
+            <tr>
+              <td>PostgreSQL 数仓</td>
+              <td class="text-3">127.0.0.1:5432</td>
+              <td><span class="badge green">● 正常</span></td>
+              <td class="num">8ms</td>
+            </tr>
+            <tr>
+              <td>Qdrant 向量库</td>
+              <td class="text-3">127.0.0.1:6333</td>
+              <td><span class="badge green">● 正常</span></td>
+              <td class="num">12ms</td>
+            </tr>
+            <tr>
+              <td>Elasticsearch 全文</td>
+              <td class="text-3">127.0.0.1:9200</td>
+              <td><span class="badge green">● 正常</span></td>
+              <td class="num">15ms</td>
+            </tr>
+            <tr>
+              <td>本地 Embedding</td>
+              <td class="text-3">bge-small-zh-v1.5 · 512d</td>
+              <td><span class="badge green">● 已加载</span></td>
+              <td class="num">—</td>
+            </tr>
+            <tr>
+              <td>LLM 服务</td>
+              <td class="text-3">DeepSeek</td>
+              <td><span class="badge green">● 可连接</span></td>
+              <td class="num">260ms</td>
+            </tr>
+          </table>
+          <div class="flex mt16">
+            <button class="btn">↻ 重新检测</button>
+            <span class="small text-3">全部服务在线</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 数据源管理 -->
+      <div class="card mt16">
+        <div class="card-title">数据源管理
+          <span class="hint">第一阶段：CSV 接入 · 后续扩展京东/淘宝 API</span>
+        </div>
+        <table class="data">
+          <tr><th>数据源</th><th>类型</th><th>批次</th><th>行数</th><th>状态</th><th style="width:110px">操作</th></tr>
+          <tr>
+            <td class="prod">咨询原声（天猫）</td>
+            <td>客服会话</td>
+            <td>2026-08 第1周</td>
+            <td class="num">1,500</td>
+            <td><span class="badge green">已导入</span></td>
+            <td><button class="btn sm">重新导入</button></td>
+          </tr>
+          <tr>
+            <td class="prod">问大家（天猫）</td>
+            <td>买家问答</td>
+            <td>2026-08 第1周</td>
+            <td class="num">24</td>
+            <td><span class="badge green">已导入</span></td>
+            <td><button class="btn sm">重新导入</button></td>
+          </tr>
+          <tr>
+            <td class="prod">京东咨询（预留）</td>
+            <td>客服会话 · API</td>
+            <td>—</td>
+            <td class="num">—</td>
+            <td><span class="badge gray">未接入</span></td>
+            <td><button class="btn sm" disabled>待扩展</button></td>
+          </tr>
+          <tr>
+            <td class="prod">淘宝评价（预留）</td>
+            <td>评价 · API</td>
+            <td>—</td>
+            <td class="num">—</td>
+            <td><span class="badge gray">未接入</span></td>
+            <td><button class="btn sm" disabled>待扩展</button></td>
+          </tr>
+        </table>
+        <div class="small text-3 mt8">数据源采用 SourceReader 抽象，新增京东/淘宝只需实现统一 schema 的 reader，清洗聚类全链路复用。</div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

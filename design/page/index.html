@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小熊电器客户原声洞察平台 — 页面原型</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <span class="logo-mark">🐻</span>
+        <span>小熊电器</span>
+      </div>
+      <div class="sub">客户原声洞察平台 · 原型</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">产品</div>
+      <a href="index.html" class="nav-item active"><span class="ic">🏠</span> 原型导航</a>
+      <div class="nav-group">分析</div>
+      <a href="overview.html" class="nav-item"><span class="ic">📊</span> 概览</a>
+      <a href="topics.html" class="nav-item"><span class="ic">🔍</span> 主题挖掘</a>
+      <a href="opportunities.html" class="nav-item"><span class="ic">🎯</span> 改进机会</a>
+      <a href="suggestions.html" class="nav-item"><span class="ic">📝</span> 改进建议</a>
+      <div class="nav-group">运营</div>
+      <a href="reports.html" class="nav-item"><span class="ic">📄</span> 报告中心</a>
+      <a href="closed-loop.html" class="nav-item"><span class="ic">🔄</span> 闭环跟踪</a>
+      <a href="settings.html" class="nav-item"><span class="ic">⚙️</span> 设置</a>
+    </nav>
+    <div class="sidebar-foot">页面原型 · v0.1<br>2026-08 批次</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <span class="title">页面原型导航</span>
+      <span class="spacer"></span>
+      <span class="small text-3">设计确认阶段 · 静态原型 · 模拟数据</span>
+    </div>
+
+    <div class="content">
+      <div class="prototype-note">
+        本页是产品页面原型。所有数据为<b>模拟数据</b>（贴近赛题真实分布），图表为 CSS/SVG 静态示意。
+        请浏览各页面确认布局与交互是否符合预期，确认后进入正式开发。
+      </div>
+
+      <div class="hero">
+        <h1>🐻 小熊电器 · 客户原声分析与产品改进挖掘</h1>
+        <p>
+          用 AI 聚类分析客户咨询/评价原声，自动挖掘产品改进机会并输出改进建议报告。
+          面向客服组长、品控团队与客服数据运营，把散落在聊天记录、评价、问大家中的客户声音，
+          变成可量化、可追踪、可执行的产品改进闭环。
+        </p>
+        <span class="chip">1524 条原声</span>
+        <span class="chip">5 大品类</span>
+        <span class="chip">18 个主题</span>
+        <span class="chip">AI 聚类 + LLM 建议</span>
+        <span class="chip">PDCA 闭环</span>
+      </div>
+
+      <div class="section-title">数据接入 → 聚类分析 → 机会量化 → 建议生成 → 闭环验证</div>
+      <div class="flow-steps">
+        <span class="step">① CSV 接入清洗</span><span class="arr">→</span>
+        <span class="step">② 情感二次打标</span><span class="arr">→</span>
+        <span class="step">③ HDBSCAN 主题聚类</span><span class="arr">→</span>
+        <span class="step">④ 改进机会评分</span><span class="arr">→</span>
+        <span class="step">⑤ LLM 建议生成</span><span class="arr">→</span>
+        <span class="step">⑥ 周报导出</span><span class="arr">→</span>
+        <span class="step">⑦ 闭环跟踪</span>
+      </div>
+
+      <div class="page-grid">
+        <a href="overview.html" class="page-card">
+          <div class="p-ic">📊</div>
+          <div class="p-title">概览</div>
+          <div class="p-desc">一屏全局：KPI、Top10 反馈类型及占比、品类声量、情感分布、3 日趋势、优先级矩阵。产品决策看板主入口。</div>
+          <span class="p-tag">最低成果 A</span>
+        </a>
+        <a href="topics.html" class="page-card">
+          <div class="p-ic">🔍</div>
+          <div class="p-title">主题挖掘</div>
+          <div class="p-desc">AI 聚类结果浏览：主题卡（关键词/声量占比/情感倾向/趋势），点击下钻查看代表原声与商品分布。</div>
+          <span class="p-tag">聚类引擎</span>
+        </a>
+        <a href="opportunities.html" class="page-card">
+          <div class="p-ic">🎯</div>
+          <div class="p-title">改进机会</div>
+          <div class="p-desc">按品类聚合的改进机会表 + 优先级矩阵散点（影响面 × 严重度 / 可行性），机会分数排序。</div>
+          <span class="p-tag">最低成果 B</span>
+        </a>
+        <a href="suggestions.html" class="page-card">
+          <div class="p-ic">📝</div>
+          <div class="p-title">改进建议</div>
+          <div class="p-desc">LLM 生成的结构化改进建议，支持人工编辑、确认、补充。AI 区与人工区并排，人工覆盖优先。</div>
+          <span class="p-tag">最低成果 C</span>
+        </a>
+        <a href="reports.html" class="page-card">
+          <div class="p-ic">📄</div>
+          <div class="p-title">报告中心</div>
+          <div class="p-desc">自动周报/月报生成：LLM 执行摘要 + Top 问题 + 建议清单 + 闭环状态，支持导出 PPT/PDF。</div>
+          <span class="p-tag">报告生成</span>
+        </a>
+        <a href="closed-loop.html" class="page-card">
+          <div class="p-ic">🔄</div>
+          <div class="p-title">闭环跟踪</div>
+          <div class="p-desc">建议 → 迭代任务 → 效果验证。跟踪改进后主题声量变化，形成「发现→建议→改进→验证」PDCA 闭环。</div>
+          <span class="p-tag">效果验证</span>
+        </a>
+        <a href="settings.html" class="page-card">
+          <div class="p-ic">⚙️</div>
+          <div class="p-title">设置</div>
+          <div class="p-desc">LLM 模型配置（DeepSeek）与服务连接健康状态检查。</div>
+          <span class="p-tag">系统</span>
+        </a>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>主题挖掘 · 小熊电器客户原声洞察平台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <span class="logo-mark">🐻</span>
+        <span>小熊电器</span>
+      </div>
+      <div class="sub">客户原声洞察平台</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">产品</div>
+      <a href="index.html" class="nav-item"><span class="ic">🏠</span> 原型导航</a>
+      <div class="nav-group">分析</div>
+      <a href="overview.html" class="nav-item"><span class="ic">📊</span> 概览</a>
+      <a href="topics.html" class="nav-item active"><span class="ic">🔍</span> 主题挖掘</a>
+      <a href="opportunities.html" class="nav-item"><span class="ic">🎯</span> 改进机会</a>
+      <a href="suggestions.html" class="nav-item"><span class="ic">📝</span> 改进建议</a>
+      <div class="nav-group">运营</div>
+      <a href="reports.html" class="nav-item"><span class="ic">📄</span> 报告中心</a>
+      <a href="closed-loop.html" class="nav-item"><span class="ic">🔄</span> 闭环跟踪</a>
+      <a href="settings.html" class="nav-item"><span class="ic">⚙️</span> 设置</a>
+    </nav>
+    <div class="sidebar-foot">原型 · 2026-08 批次</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <span class="title">主题挖掘</span>
+      <span class="spacer"></span>
+      <div class="filters">
+        <select>
+          <option>产品 · 全部</option>
+          <option>养生壶</option>
+          <option>电饭煲</option>
+          <option>抽水器</option>
+          <option>内衣洗衣机</option>
+          <option>破壁机</option>
+        </select>
+        <select>
+          <option>分类 · 全部</option>
+          <option>故障</option>
+          <option>充电</option>
+          <option>密封</option>
+          <option>口感</option>
+          <option>物流</option>
+        </select>
+        <button class="btn">⚙ 参数</button>
+        <button class="btn primary">▶ 重新聚类</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="prototype-note">
+        主题由 <b>bge 中文向量 + HDBSCAN 聚类 + c-TF-IDF 关键词 + LLM 命名</b> 自动生成。点击主题卡下钻查看代表原声与详情。
+      </div>
+
+      <!-- 主题卡网格（前 6 个） -->
+      <div class="topic-grid">
+        <div class="topic-card">
+          <div class="t-head"><span class="t-name">充电故障 · 充不进电</span><span class="t-share">12.0%</span></div>
+          <div class="t-desc">抽水器充电指示灯异常、充一宿仍无电</div>
+          <div class="t-kw"><span class="keyword"><strong>充电</strong></span><span class="keyword">充不进去</span><span class="keyword">一直闪</span><span class="keyword">指示灯</span></div>
+          <div class="sentiment-bar"><div class="seg-neg" style="width:88%"></div><div class="seg-neu" style="width:9%"></div><div class="seg-pos" style="width:3%"></div></div>
+          <div class="t-foot"><span><span class="badge red">抽水器</span></span><span>132 条 · <span class="trend-up">▲ 6%</span></span></div>
+        </div>
+
+        <div class="topic-card">
+          <div class="t-head"><span class="t-name">壶盖解体 · 螺丝脱落</span><span class="t-share">8.0%</span></div>
+          <div class="t-desc">养生壶盖用十几次解体、螺丝脱在滤网</div>
+          <div class="t-kw"><span class="keyword"><strong>壶盖</strong></span><span class="keyword">解体</span><span class="keyword">螺丝</span><span class="keyword">配件</span></div>
+          <div class="sentiment-bar"><div class="seg-neg" style="width:80%"></div><div class="seg-neu" style="width:15%"></div><div class="seg-pos" style="width:5%"></div></div>
+          <div class="t-foot"><span><span class="badge blue">养生壶</span></span><span>88 条 · <span class="trend-up">▲ 9%</span></span></div>
+        </div>
+
+        <div class="topic-card">
+          <div class="t-head"><span class="t-name">涂层脱落 · 内胆掉漆</span><span class="t-share">7.0%</span></div>
+          <div class="t-desc">电饭煲内胆涂层脱落、掉漆、粘锅</div>
+          <div class="t-kw"><span class="keyword"><strong>涂层</strong></span><span class="keyword">内胆</span><span class="keyword">掉漆</span><span class="keyword">粘锅</span></div>
+          <div class="sentiment-bar"><div class="seg-neg" style="width:76%"></div><div class="seg-neu" style="width:18%"></div><div class="seg-pos" style="width:6%"></div></div>
+          <div class="t-foot"><span><span class="badge blue">电饭煲</span></span><span>77 条 · <span class="trend-up">▲ 5%</span></span></div>
+        </div>
+
+        <div class="topic-card">
+          <div class="t-head"><span class="t-name">煮饭锅巴 · 偏硬</span><span class="t-share">6.0%</span></div>
+          <div class="t-desc">电饭煲煮饭底部锅巴、口感偏硬柴火饭</div>
+          <div class="t-kw"><span class="keyword"><strong>锅巴</strong></span><span class="keyword">底部硬</span><span class="keyword">柴火饭</span><span class="keyword">偏硬</span></div>
+          <div class="sentiment-bar"><div class="seg-neg" style="width:55%"></div><div class="seg-neu" style="width:35%"></div><div class="seg-pos" style="width:10%"></div></div>
+          <div class="t-foot"><span><span class="badge blue">电饭煲</span></span><span>66 条 · <span class="trend-flat">→ 持平</span></span></div>
+        </div>
+
+        <div class="topic-card">
+          <div class="t-head"><span class="t-name">漏水 · 密封不严</span><span class="t-share">5.5%</span></div>
+          <div class="t-desc">内衣洗衣机/养生壶漏水、卡桶松、到处是水</div>
+          <div class="t-kw"><span class="keyword"><strong>漏水</strong></span><span class="keyword">密封</span><span class="keyword">卡桶</span><span class="keyword">拧不紧</span></div>
+          <div class="sentiment-bar"><div class="seg-neg" style="width:68%"></div><div class="seg-neu" style="width:24%"></div><div class="seg-pos" style="width:8%"></div></div>
+          <div class="t-foot"><span><span class="badge gray">多品类</span></span><span>61 条 · <span class="trend-up">▲ 3%</span></span></div>
+        </div>
+
+        <div class="topic-card">
+          <div class="t-head"><span class="t-name">异味 · 塑胶味</span><span class="t-share">5.0%</span></div>
+          <div class="t-desc">养生壶煮水有塑胶味/烧焦味、异味</div>
+          <div class="t-kw"><span class="keyword"><strong>塑胶味</strong></span><span class="keyword">异味</span><span class="keyword">烧焦味</span><span class="keyword">糊味</span></div>
+          <div class="sentiment-bar"><div class="seg-neg" style="width:82%"></div><div class="seg-neu" style="width:13%"></div><div class="seg-pos" style="width:5%"></div></div>
+          <div class="t-foot"><span><span class="badge blue">养生壶</span></span><span>55 条 · <span class="trend-up">▲ 4%</span></span></div>
+        </div>
+      </div>
+
+      <div class="section-title">主题详情下钻（示意）</div>
+      <div class="grid grid-2">
+        <!-- 代表原声 -->
+        <div class="card">
+          <div class="card-title">代表原声 · 充电故障
+            <span class="hint">Top5 · 质心余弦</span>
+          </div>
+          <table class="data">
+            <tr><th style="width:46px">#</th><th>原声内容</th><th style="width:52px" class="num">相似度</th></tr>
+            <tr><td>1</td><td>老板售后，充了老是闪，充一早晨了没有用，换过充电器确认不好用才联系你</td><td class="num">0.94</td></tr>
+            <tr><td>2</td><td>充电指示灯一直亮但是充不进电，放了一晚上还是显示红灯</td><td class="num">0.91</td></tr>
+            <tr><td>3</td><td>这个抽水器充不进电了，才用两周，客服说寄回去修</td><td class="num">0.89</td></tr>
+            <tr><td>4</td><td>充了一天还是没电，是不是电池坏了啊</td><td class="num">0.87</td></tr>
+            <tr><td>5</td><td>插上充电器指示灯不亮，完全充不进去</td><td class="num">0.85</td></tr>
+          </table>
+        </div>
+
+        <!-- 关键词权重 + 商品分布 -->
+        <div class="card">
+          <div class="card-title">关键词权重
+            <span class="hint">c-TF-IDF</span>
+          </div>
+          <div class="bars">
+            <div class="bar-row"><span class="b-label">充电</span><div class="bar-track"><div class="bar-fill primary" style="width:100%"></div></div><span class="b-val">1.00</span></div>
+            <div class="bar-row mt8"><span class="b-label">充不进去</span><div class="bar-track"><div class="bar-fill primary" style="width:72%"></div></div><span class="b-val">0.72</span></div>
+            <div class="bar-row mt8"><span class="b-label">指示灯</span><div class="bar-track"><div class="bar-fill primary" style="width:55%"></div></div><span class="b-val">0.55</span></div>
+            <div class="bar-row mt8"><span class="b-label">一直闪</span><div class="bar-track"><div class="bar-fill primary" style="width:48%"></div></div><span class="b-val">0.48</span></div>
+          </div>
+          <div class="section-title" style="font-size:13px;margin-top:18px">商品分布</div>
+          <div class="bar-row"><span class="b-label">抽水器</span><div class="bar-track"><div class="bar-fill neg" style="width:100%"></div></div><span class="b-val">132 条</span></div>
+          <div class="small text-3 mt8">该主题全部来自抽水器 —— 充电设计问题，可针对充电方案优化。</div>
+        </div>
+      </div>
+
+      <div class="flex mt16">
+        <button class="btn primary">✓ 确认主题</button>
+        <button class="btn">✦ LLM 重命名</button>
+        <button class="btn">✎ 人工修正</button>
+        <span class="spacer"></span>
+        <span class="small text-3">状态：<span class="badge blue">已确认</span>  ·  生成时间 2026-08-14 21:30</span>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

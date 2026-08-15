@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+}
+
+.bar-track { @apply bg-slate-100 h-[14px] rounded overflow-hidden; }
+.bar-fill { @apply h-full rounded; }
+.topic-card:hover { @apply border-primary shadow-sm; }

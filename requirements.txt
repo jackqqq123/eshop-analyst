@@ -1,0 +1,18 @@
+# eshop-analyst 依赖（与 ai-order-analyst 技术栈对齐）
+fastapi
+uvicorn[standard]
+sqlalchemy[asyncio]
+asyncpg
+omegaconf
+python-dotenv
+qdrant-client
+elasticsearch
+sentence-transformers
+scikit-learn
+jieba
+pandas
+python-pptx
+matplotlib
+reportlab
+jinja2
+httpx
