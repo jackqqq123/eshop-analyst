@@ -10,6 +10,8 @@ import Settings from "./pages/Settings";
 import StoreAdmin from "./pages/StoreAdmin";
 import DataEntry from "./pages/DataEntry";
 import TechDocs from "./pages/TechDocs";
+import StorePage from "./pages/StorePage";
+import ProductPage from "./pages/ProductPage";
 
 export default function App() {
   return (
@@ -27,6 +29,8 @@ export default function App() {
           <Route path="/data-entry" element={<DataEntry />} />
           <Route path="/store-admin" element={<StoreAdmin />} />
           <Route path="/tech-docs" element={<TechDocs />} />
+          <Route path="/stores/:sid" element={<StorePage />} />
+          <Route path="/products/:pid" element={<ProductPage />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>

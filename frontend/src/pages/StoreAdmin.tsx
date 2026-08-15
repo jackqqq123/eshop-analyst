@@ -1,7 +1,8 @@
 /** 店铺管理页（V2-M1 F1）：店铺 CRUD + 成员角色 + 店铺名归并确认 */
 
 import { useCallback, useEffect, useState } from "react";
-import { Plus, Trash2, CheckCircle2, UserPlus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Plus, Trash2, CheckCircle2, UserPlus, ExternalLink } from "lucide-react";
 import { api } from "../lib/api";
 import { Card, Badge } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
@@ -156,6 +157,13 @@ export default function StoreAdmin() {
                         >
                           {s.store_name}
                         </button>
+                        <Link
+                          to={`/stores/${s.id}`}
+                          className="ml-1.5 inline-flex items-center gap-0.5 text-[11px] text-ink-3 hover:text-primary"
+                          title="进入店铺页"
+                        >
+                          <ExternalLink size={11} />
+                        </Link>
                         <div className="text-[11px] text-ink-3">{s.store_id}</div>
                       </td>
                       <td className="py-2 pr-2 text-ink-2">{s.platform}</td>

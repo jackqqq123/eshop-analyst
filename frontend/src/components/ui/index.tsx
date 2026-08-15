@@ -3,7 +3,7 @@
 import React from "react";
 
 export function Card({ title, hint, children, className = "" }: {
-  title?: string; hint?: string; children: React.ReactNode; className?: string;
+  title?: string; hint?: React.ReactNode; children: React.ReactNode; className?: string;
 }) {
   return (
     <div className={`bg-card border border-border rounded p-4 ${className}`}>

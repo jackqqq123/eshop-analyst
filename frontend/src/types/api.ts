@@ -52,8 +52,94 @@ export interface Opportunity {
   severity_score: number;
   trend_score: number;
   solvability_score: number;
+  exposure_score: number;
+  return_rate_score: number | null;
+  opportunity_type: string | null;
   opportunity_score: number;
   rank: number;
+}
+
+// ---------- V2-M2 F5 商品页 ----------
+
+export interface Product {
+  id: number;
+  product_id: string;
+  store_id: string | null;
+  product_title: string | null;
+  image_url: string | null;
+  product_url: string | null;
+  price_min: number | null;
+  price_max: number | null;
+  sales_count: number | null;
+  good_review_rate: number | null;
+  return_rate: number | null;
+  stats_start: string | null;
+  stats_end: string | null;
+  specs: Record<string, string>;
+  owner: string | null;
+  notes: string | null;
+}
+
+export interface ProductOpportunity {
+  id: number;
+  topic_id: number | null;
+  topic_name: string | null;
+  topic_category: string | null;
+  product_id: string | null;
+  product_name: string | null;
+  voice_count: number | null;
+  opportunity_score: number;
+  return_rate_score: number | null;
+  share_pct: number;
+  status: string | null;
+}
+
+export interface ProductSuggestion {
+  id: number;
+  title: string | null;
+  problem_desc: string | null;
+  priority: string | null;
+  status: string | null;
+  measures: string[];
+  expected_benefit: string | null;
+  opportunity_id: number | null;
+}
+
+export interface ProductDetail extends Product {
+  metrics: {
+    voice_count: number;
+    complaint_count: number;
+    rated_count: number;
+    good_review_rate: number | null;
+    return_rate: number | null;
+    review_source: "na" | "real";
+  };
+  opportunities: ProductOpportunity[];
+  suggestions: ProductSuggestion[];
+}
+
+// ---------- V2-M2 F6 体验度量 ----------
+
+export interface MetricsOverview {
+  source: "real" | "na";
+  window: { key: string; start: string | null; end: string | null };
+  review: {
+    rated_count: number;
+    good_count: number;
+    mid_count: number;
+    bad_count: number;
+    good_rate: number | null;
+    mid_rate: number | null;
+    bad_rate: number | null;
+  };
+  voice_total: number;
+  complaint_count: number;
+  complaint_rate: number | null;
+  order_total: number;
+  refunded_count: number;
+  pending_refund_count: number;
+  return_rate: number | null;
+  return_rate_with_pending: number | null;
 }
 
 export interface Suggestion {

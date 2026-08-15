@@ -24,12 +24,17 @@ export const api = {
     req<any>(`/dashboard/overview${qs({ store_id: storeId })}`),
   top10: (storeId?: string) =>
     req<any>(`/dashboard/top10${qs({ store_id: storeId })}`),
-  topics: (storeId?: string) =>
-    req<any>(`/topics${qs({ store_id: storeId })}`),
+  // V2-M2 F7：兼容旧签名（传 string=store_id），新签名传参数对象
+  topics: (params?: Record<string, string> | string) =>
+    req<any>(`/topics${typeof params === "string" ? qs({ store_id: params }) : qs(params || {})}`),
   topic: (id: number) => req<any>(`/topics/${id}`),
   topicVoices: (id: number) => req<any>(`/topics/${id}/voices`),
-  opportunities: (storeId?: string, productId?: string) =>
-    req<any>(`/opportunities${qs({ store_id: storeId, product_id: productId })}`),
+  opportunities: (params?: Record<string, string> | string, productId?: string) =>
+    req<any>(
+      `/opportunities${
+        typeof params === "string" ? qs({ store_id: params, product_id: productId }) : qs(params || {})
+      }`,
+    ),
   suggestions: (storeId?: string) =>
     req<any>(`/suggestions${qs({ store_id: storeId })}`),
   updateSuggestion: (id: number, body: any) =>
@@ -89,6 +94,17 @@ export const api = {
   // V2-M1 技术文档
   dataSchema: () => req<any>("/docs/data-schema"),
   openapiDoc: () => req<any>("/docs/openapi.json"),
+
+  // V2-M2 F5 商品页
+  products: (params?: Record<string, string>) =>
+    req<any>(`/products${qs(params || {})}`),
+  product: (pid: string) => req<any>(`/products/${pid}`),
+  updateProduct: (pid: string, body: any) =>
+    req<any>(`/products/${pid}`, { method: "PATCH", body: JSON.stringify(body) }),
+
+  // V2-M2 F6 体验度量
+  metricsOverview: (params?: Record<string, string>) =>
+    req<any>(`/metrics/overview${qs(params || {})}`),
 };
 
 export function exportUrl(id: number, format: "pptx" | "pdf") {
