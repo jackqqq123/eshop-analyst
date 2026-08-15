@@ -101,6 +101,20 @@ async def main():
         )
         print(f"[migrate_v2_m2] opportunities.return_rate_score 已回填 {backfilled} 条")
 
+        # 4.1) opportunities.opportunity_type 回填（沿用主题分类：品质/售后/物流/体验/功能）
+        await conn.execute(
+            """
+            UPDATE opportunities o
+            SET opportunity_type = t.taxonomy_category
+            FROM topics t
+            WHERE o.topic_id = t.id AND o.opportunity_type IS NULL
+            """
+        )
+        typed = await conn.fetchval(
+            "SELECT count(*) FROM opportunities WHERE opportunity_type IS NOT NULL"
+        )
+        print(f"[migrate_v2_m2] opportunities.opportunity_type 已回填 {typed} 条")
+
         # 5) 表清单核对
         rows = await conn.fetch(
             "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename"
