@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -122,6 +122,18 @@ async def get_report(rid: int):
         if not r:
             return {"detail": "not found"}
     return _snap_dict(r, r.data, r.narrative, rid)
+
+
+@router.delete("/reports/{rid}")
+async def delete_report(rid: int):
+    """删除历史报告（快照记录）"""
+    async with eshop_pg_client_manager.session_factory() as session:
+        r = (await session.execute(select(ReportSnapshotORM).where(ReportSnapshotORM.id == rid))).scalar_one_or_none()
+        if not r:
+            raise HTTPException(404, "报告不存在")
+        await session.delete(r)
+        await session.commit()
+    return {"ok": True, "id": rid}
 
 
 @router.get("/reports/{rid}/export")

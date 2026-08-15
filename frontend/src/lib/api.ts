@@ -65,6 +65,8 @@ export const api = {
   generateReport: (body: any) =>
     req<any>("/reports/generate", { method: "POST", body: JSON.stringify(body) }),
   report: (id: number) => req<any>(`/reports/${id}`),
+  deleteReport: (id: number) =>
+    req<any>(`/reports/${id}`, { method: "DELETE" }),
   getSettings: () => req<any>("/settings/llm"),
   saveSettings: (body: any) =>
     req<any>("/settings/llm", { method: "PUT", body: JSON.stringify(body) }),

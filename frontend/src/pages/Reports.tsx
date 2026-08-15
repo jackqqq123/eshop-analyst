@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import type * as echarts from "echarts";
-import { FileText, Download, Loader2, RefreshCw, X } from "lucide-react";
+import { FileText, Download, Loader2, RefreshCw, Trash2, X } from "lucide-react";
 import { api, exportUrl } from "../lib/api";
 import type { ReportDetail, ReportItem } from "../types/api";
 import { Card, Badge, PriorityTag, StatusTag } from "../components/ui";
@@ -112,6 +112,16 @@ export default function Reports() {
     }
   };
 
+  const handleDelete = async (r: ReportItem) => {
+    if (!window.confirm(`确定删除报告「${r.title}」？该操作不可撤销。`)) return;
+    try {
+      await api.deleteReport(r.id);
+      await loadList();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   if (loading) return <AsyncState msg="加载中…" />;
   if (error) return <AsyncState msg={error} error />;
 
@@ -191,7 +201,13 @@ export default function Reports() {
                       {REPORT_TYPE_LABEL[r.report_type] || r.report_type} · {r.period_start} ~ {r.period_end}
                     </div>
                   </div>
-                  <StatusTag s={r.status} />
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleDelete(r); }}
+                    className="text-ink-3 hover:text-neg shrink-0 p-1"
+                    title="删除报告"
+                  >
+                    <Trash2 size={14} />
+                  </button>
                 </div>
               ))}
             </div>
