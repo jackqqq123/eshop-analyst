@@ -45,6 +45,13 @@ const DATA_TYPES = [
   { key: "order", label: "订单数据", hint: "订单/子订单 → orders（退货率分母）" },
 ];
 
+/** 模板 content_type 与前端数据类型是否匹配（评论模板 content_type=review，订单=order） */
+function matchesType(contentType: string | undefined, dataType: string): boolean {
+  if (contentType === "order") return dataType === "order";
+  // review 模板属于「评论数据」
+  return dataType === "comment";
+}
+
 export default function DataEntry() {
   const [dataType, setDataType] = useState("order");
   const [templates, setTemplates] = useState<Template[]>([]);
@@ -75,8 +82,8 @@ export default function DataEntry() {
       try {
         const ts = (await api.importsTemplates()) as Template[];
         setTemplates(ts);
-        // 默认选中与 dataType 匹配的第一个模板
-        const defaultTmpl = ts.find((t) => t.content_type === dataType);
+        // 默认选中与 dataType 匹配的第一个模板（评论模板 content_type=review，订单=order）
+        const defaultTmpl = ts.find((t) => matchesType(t.content_type, dataType));
         setTemplateKey(defaultTmpl?.template_key || "");
       } catch (e) {
         setLoadError(e instanceof Error ? e.message : String(e));
@@ -87,7 +94,7 @@ export default function DataEntry() {
 
   // 切换类型时自动选对应模板
   useEffect(() => {
-    const matched = templates.find((t) => t.content_type === dataType);
+    const matched = templates.find((t) => matchesType(t.content_type, dataType));
     if (matched) setTemplateKey(matched.template_key);
   }, [dataType, templates]);
 
@@ -158,7 +165,7 @@ export default function DataEntry() {
                 className="border border-border rounded px-2.5 py-1.5 text-[12px] focus:outline-none focus:border-primary"
               >
                 {templates
-                  .filter((t) => t.content_type === dataType)
+                  .filter((t) => matchesType(t.content_type, dataType))
                   .map((t) => (
                     <option key={t.id} value={t.template_key}>
                       {t.name}（{t.platform}）

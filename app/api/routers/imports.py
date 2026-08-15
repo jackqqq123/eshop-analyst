@@ -221,6 +221,14 @@ async def do_import(
             )).scalar_one_or_none()
             if not t:
                 raise HTTPException(404, f"模板不存在: {template_key}")
+            # 兜底：模板类型必须与 data_type 匹配（review 模板=评论数据，order=订单）
+            # 否则会用订单模板校验评论数据 → 全表误报「原声内容 必填」
+            if t.content_type == "order":
+                if data_type != "order":
+                    raise HTTPException(400, f"模板 {template_key} 是订单模板，不能用于评论数据导入")
+            else:
+                if data_type != "comment":
+                    raise HTTPException(400, f"模板 {template_key} 是评论模板，不能用于订单数据导入")
             column_map = t.column_map or {}
             channel_default = t.channel_default
             voice_type_default = t.voice_type_default
