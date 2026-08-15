@@ -1,27 +1,29 @@
 /** 侧边栏导航 */
 
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Search, Target, FileText, ClipboardList, RefreshCw, Settings, Home, Store, Upload, BookOpen, TrendingUp, GitBranch, ListOrdered, PlugZap, CalendarRange } from "lucide-react";
+import { LayoutDashboard, Search, Target, FileText, ClipboardList, Settings, Store, Upload, BookOpen, PlugZap, CalendarRange, Ticket } from "lucide-react";
 
 const NAV = [
-  { group: "产品", items: [{ to: "/", label: "原型导航", icon: Home }] },
+  {
+    group: "产品",
+    items: [
+      { to: "/data-entry", label: "数据录入", icon: Upload },
+      { to: "/overview", label: "概览", icon: LayoutDashboard },
+    ],
+  },
   {
     group: "分析",
     items: [
-      { to: "/overview", label: "概览", icon: LayoutDashboard },
       { to: "/topics", label: "问题挖掘", icon: Search },
       { to: "/opportunities", label: "改进机会", icon: Target },
       { to: "/improvement-tracking", label: "改进跟踪", icon: FileText },
-      { to: "/effects", label: "效果曲线", icon: TrendingUp },
-      { to: "/decisions", label: "优先级决策", icon: ListOrdered },
+      { to: "/decisions", label: "OA工单", icon: Ticket },
     ],
   },
   {
     group: "运营",
     items: [
       { to: "/reports", label: "报告中心", icon: ClipboardList },
-      { to: "/data-entry", label: "数据录入", icon: Upload },
-      { to: "/dataflow", label: "数据处理流程", icon: GitBranch },
       { to: "/store-admin", label: "店铺管理", icon: Store },
       { to: "/product-settings", label: "产品统计配置", icon: CalendarRange },
       { to: "/integrations", label: "反馈对接", icon: PlugZap },

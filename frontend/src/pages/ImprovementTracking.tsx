@@ -4,10 +4,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import type * as echarts from "echarts";
 import {
-  ChevronLeft, ChevronRight, ClipboardList, ExternalLink, FileText, Loader2,
+  ChevronLeft, ChevronRight, ClipboardList, FileText, Loader2,
   Pencil, Play, Search, Sparkles, X,
 } from "lucide-react";
 import { api } from "../lib/api";
@@ -548,7 +547,6 @@ const TASK_COLS = [
 ];
 
 function FlowView() {
-  const navigate = useNavigate();
   const [effects, setEffects] = useState<ClosedLoopEffect[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -636,18 +634,11 @@ function FlowView() {
                               auto
                             </span>
                           )}
-                          <button
-                            onClick={() => navigate(`/effects?product_id=${encodeURIComponent(t.product_id || "")}&task_id=${t.task_id}`)}
-                            className="ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-pos-soft text-[#16A34A] text-[11px] hover:bg-[#16A34A] hover:text-white"
-                            title="进入效果曲线页"
-                          >
-                            效果曲线 <ExternalLink size={10} />
-                          </button>
                           {col.key !== "cancelled" && col.key !== "verified" && (
                             <button
                               onClick={() => handleAdvance(t)}
                               disabled={movingId === t.task_id}
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary-soft text-primary text-[11px] hover:bg-primary hover:text-white disabled:opacity-60"
+                              className="ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary-soft text-primary text-[11px] hover:bg-primary hover:text-white disabled:opacity-60"
                               title="推进到下一状态"
                             >
                               {movingId === t.task_id ? "…" : "推进"} <ChevronRight size={11} />

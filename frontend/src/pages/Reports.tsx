@@ -1,8 +1,11 @@
-/** 报告中心页：报告列表 + 生成表单 + 预览（narrative + 图表）+ 导出 */
+/** 报告中心页：报告列表 + 生成表单 + 预览（narrative + 图表）+ 导出
+ * - 默认填写标题 / 开始日期=上周一 / 结束日期=上周末（周日）
+ * - 点击历史报告以模态框展示（含叙事 + 图表 + PPT/PDF 导出）
+ */
 
 import { useEffect, useState } from "react";
 import type * as echarts from "echarts";
-import { FileText, Download, Loader2, RefreshCw } from "lucide-react";
+import { FileText, Download, Loader2, RefreshCw, X } from "lucide-react";
 import { api, exportUrl } from "../lib/api";
 import type { ReportDetail, ReportItem } from "../types/api";
 import { Card, Badge, PriorityTag, StatusTag } from "../components/ui";
@@ -16,15 +19,39 @@ const REPORT_TYPE_LABEL: Record<string, string> = {
   monthly: "月报",
 };
 
+function toISODate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/** 上周一 ~ 上周末（周日），周一作为一周起点 */
+function lastWeekRange(): { start: string; end: string } {
+  const now = new Date();
+  const weekday = now.getDay(); // 0=周日 1=周一 … 6=周六
+  const offset = weekday === 0 ? -6 : 1 - weekday; // 到本周一的天数
+  const thisMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+  const lastMonday = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() - 7);
+  const lastSunday = new Date(thisMonday.getFullYear(), thisMonday.getMonth(), thisMonday.getDate() - 1);
+  return { start: toISODate(lastMonday), end: toISODate(lastSunday) };
+}
+
+function defaultTitle(reportType: string, start: string): string {
+  return `小熊电器${REPORT_TYPE_LABEL[reportType] || "周报"} ${start}`;
+}
+
+const DEFAULT_RANGE = lastWeekRange();
+
 export default function Reports() {
   const [list, setList] = useState<ReportItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [reportType, setReportType] = useState("weekly");
-  const [title, setTitle] = useState("");
-  const [periodStart, setPeriodStart] = useState("");
-  const [periodEnd, setPeriodEnd] = useState("");
+  const [title, setTitle] = useState(() => defaultTitle("weekly", DEFAULT_RANGE.start));
+  const [periodStart, setPeriodStart] = useState(DEFAULT_RANGE.start);
+  const [periodEnd, setPeriodEnd] = useState(DEFAULT_RANGE.end);
   const [generating, setGenerating] = useState(false);
 
   const [detail, setDetail] = useState<ReportDetail | null>(null);
@@ -47,6 +74,12 @@ export default function Reports() {
     loadList();
   }, []);
 
+  const changeType = (v: string) => {
+    setReportType(v);
+    // 标题仍为默认模板（未手动改）时，跟随类型更新，否则保留用户输入
+    setTitle((t) => (t.startsWith("小熊电器") ? defaultTitle(v, periodStart) : t));
+  };
+
   const handleGenerate = async () => {
     setGenerating(true);
     setError(null);
@@ -57,6 +90,7 @@ export default function Reports() {
       if (periodEnd) body.period_end = periodEnd;
       const d = await api.generateReport(body);
       setDetail(d as ReportDetail);
+      setLoadingDetail(false);
       await loadList();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -67,6 +101,7 @@ export default function Reports() {
 
   const handleOpen = async (id: number) => {
     setLoadingDetail(true);
+    setDetail(null);
     try {
       const d = await api.report(id);
       setDetail(d as ReportDetail);
@@ -92,7 +127,7 @@ export default function Reports() {
               <div className="text-[11px] font-semibold text-ink-2 mb-1">报告类型</div>
               <select
                 value={reportType}
-                onChange={(e) => setReportType(e.target.value)}
+                onChange={(e) => changeType(e.target.value)}
                 className="border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
               >
                 <option value="weekly">周报</option>
@@ -100,11 +135,10 @@ export default function Reports() {
               </select>
             </div>
             <div className="flex-1">
-              <div className="text-[11px] font-semibold text-ink-2 mb-1">报告标题（可选）</div>
+              <div className="text-[11px] font-semibold text-ink-2 mb-1">报告标题</div>
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="留空则自动生成"
                 className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
               />
             </div>
@@ -147,9 +181,7 @@ export default function Reports() {
               {list.map((r) => (
                 <div
                   key={r.id}
-                  className={`flex items-center gap-3 px-3 py-2 rounded border cursor-pointer hover:border-primary ${
-                    detail?.id === r.id ? "border-primary bg-primary-soft" : "border-border"
-                  }`}
+                  className="flex items-center gap-3 px-3 py-2 rounded border cursor-pointer hover:border-primary border-border"
                   onClick={() => handleOpen(r.id)}
                 >
                   <FileText size={15} className="text-primary shrink-0" />
@@ -165,48 +197,79 @@ export default function Reports() {
             </div>
           )}
         </Card>
+      </div>
 
-        {/* 预览 */}
-        {detail && (
-          <Card title={detail.title} hint={`报告 #${detail.id}`}>
-            {loadingDetail ? (
-              <div className="py-8 text-center text-[12px] text-ink-3">加载中…</div>
-            ) : (
-              <div className="space-y-4">
-                {/* 导出 */}
-                <div className="flex items-center gap-2">
-                  <span className="text-[12px] text-ink-2">导出：</span>
-                  <a
-                    href={exportUrl(detail.id, "pptx")}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-border text-[12px] text-ink-2 hover:border-primary hover:text-primary"
-                  >
-                    <Download size={13} />
-                    PPT
-                  </a>
-                  <a
-                    href={exportUrl(detail.id, "pdf")}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-border text-[12px] text-ink-2 hover:border-primary hover:text-primary"
-                  >
-                    <Download size={13} />
-                    PDF
-                  </a>
-                </div>
+      {detail && (
+        <ReportModal detail={detail} loading={loadingDetail} onClose={() => setDetail(null)} />
+      )}
+    </div>
+  );
+}
 
-                {/* 叙事 */}
-                <div className="bg-bg border border-border rounded p-4">
-                  <div className="text-[11px] font-semibold text-ink-3 mb-1.5">AI 叙事摘要</div>
-                  <div className="text-[13px] text-ink leading-relaxed whitespace-pre-wrap">{detail.narrative}</div>
-                </div>
+/* ==================== 报告模态框 ==================== */
 
-                <ReportBody detail={detail} />
+function ReportModal({
+  detail,
+  loading,
+  onClose,
+}: {
+  detail: ReportDetail;
+  loading: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-6" onClick={onClose}>
+      <div
+        className="bg-card border border-border rounded-lg shadow-xl w-full max-w-4xl max-h-[92vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border">
+          <FileText size={15} className="text-primary" />
+          <span className="font-semibold text-ink text-[14px] truncate">{detail.title}</span>
+          <span className="text-[11px] text-ink-3 shrink-0">报告 #{detail.id}</span>
+          <button onClick={onClose} className="ml-auto text-ink-3 hover:text-ink">
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+          {loading ? (
+            <div className="py-12 text-center text-[12px] text-ink-3">加载中…</div>
+          ) : (
+            <>
+              {/* 导出 */}
+              <div className="flex items-center gap-2">
+                <span className="text-[12px] text-ink-2">导出：</span>
+                <a
+                  href={exportUrl(detail.id, "pptx")}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-border text-[12px] text-ink-2 hover:border-primary hover:text-primary"
+                >
+                  <Download size={13} />
+                  PPT
+                </a>
+                <a
+                  href={exportUrl(detail.id, "pdf")}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-border text-[12px] text-ink-2 hover:border-primary hover:text-primary"
+                >
+                  <Download size={13} />
+                  PDF
+                </a>
               </div>
-            )}
-          </Card>
-        )}
+
+              {/* 叙事 */}
+              <div className="bg-bg border border-border rounded p-4">
+                <div className="text-[11px] font-semibold text-ink-3 mb-1.5">AI 叙事摘要</div>
+                <div className="text-[13px] text-ink leading-relaxed whitespace-pre-wrap">{detail.narrative}</div>
+              </div>
+
+              <ReportBody detail={detail} />
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
