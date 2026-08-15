@@ -144,28 +144,74 @@ export interface MetricsOverview {
 
 export interface Suggestion {
   id: number;
-  opportunity_id: number;
-  topic_id: number;
-  product_id: string;
-  title: string;
-  problem_desc: string;
-  root_cause_hypothesis: string;
+  opportunity_id: number | null;
+  topic_id: number | null;
+  product_id: string | null;
+  title: string | null;
+  problem_desc: string | null;
+  root_cause_hypothesis: string | null;
   measures: string[];
-  expected_benefit: string;
+  expected_benefit: string | null;
+  evidence_voice_ids: number[];
+  evidence_texts: { voice_id: number; text: string; channel?: string }[];
+  quantified_target: { metric?: string; baseline?: number; target?: number };
   involved_departments: string[];
-  priority: string;
-  status: string;
-  source: string;
+  priority: string | null;
+  status: string | null;
+  source: string | null;
   is_human_edited: boolean;
+  created_at?: string | null;
 }
+
+export interface SuggestionPage {
+  total: number;
+  page: number;
+  page_size: number;
+  items: Suggestion[];
+}
+
+export type EffectVerdict = "pending" | "observing" | "effective" | "ineffective";
 
 export interface ClosedLoopEffect {
   task_id: number;
   task_title: string;
   status: string;
-  baseline_metric: { metric: string; baseline: number; target: number };
+  baseline_metric: { metric?: string; baseline?: number | null; target?: number | null };
   suggestion_title: string | null;
+  suggestion_id: number | null;
+  product_id: string | null;
+  // V2-M3 F9 时效验证
+  measure_landed_date: string | null;
+  effect_window_days: number | null;
+  effect_metric: string | null;
+  effect_verdict: EffectVerdict | null;
   metrics: { date: string; share_pct: number | null; delta: number | null }[];
+}
+
+// ---------- V2-M3 F9 效果曲线 ----------
+
+export interface TrendPoint {
+  date: string;
+  value: number | null;
+  base_count: number;
+}
+
+export interface TrendLandmark {
+  task_id: number;
+  task_title: string;
+  date: string;
+  effect_metric: string | null;
+  effect_window_days: number | null;
+  effect_verdict: EffectVerdict | null;
+  baseline: number | null;
+}
+
+export interface MetricsTrend {
+  product_id: string;
+  metric: string;
+  window: { key: string; start: string | null; end: string | null };
+  points: TrendPoint[];
+  landmarks: TrendLandmark[];
 }
 
 export interface ReportItem {

@@ -35,20 +35,26 @@ export const api = {
         typeof params === "string" ? qs({ store_id: params, product_id: productId }) : qs(params || {})
       }`,
     ),
-  suggestions: (storeId?: string) =>
-    req<any>(`/suggestions${qs({ store_id: storeId })}`),
+  // V2-M3 F8：兼容旧签名（传 string=store_id），新签名传参数对象（分页/搜索/筛选）
+  suggestions: (params?: Record<string, string | number> | string) =>
+    req<any>(`/suggestions${typeof params === "string" ? qs({ store_id: params }) : qs(params as any)}`),
   updateSuggestion: (id: number, body: any) =>
     req<any>(`/suggestions/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   confirmSuggestion: (id: number) =>
     req<any>(`/suggestions/${id}/confirm`, { method: "POST" }),
   closedLoopTasks: (storeId?: string) =>
     req<any>(`/closed-loop/tasks${qs({ store_id: storeId })}`),
-  closedLoopEffects: (storeId?: string) =>
-    req<any>(`/closed-loop/effects${qs({ store_id: storeId })}`),
+  closedLoopEffects: (params?: Record<string, string> | string) =>
+    req<any>(`/closed-loop/effects${typeof params === "string" ? qs({ store_id: params }) : qs(params || {})}`),
   createTask: (body: any) =>
     req<any>("/closed-loop/tasks", { method: "POST", body: JSON.stringify(body) }),
   updateTask: (id: number, body: any) =>
     req<any>(`/closed-loop/tasks/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  // V2-M3 F9：时效验证
+  verifyTask: (id: number, body: any) =>
+    req<any>(`/closed-loop/tasks/${id}/verify`, { method: "POST", body: JSON.stringify(body) }),
+  metricsTrend: (params?: Record<string, string | number>) =>
+    req<any>(`/metrics/trend${qs(params as any)}`),
   reports: () => req<any>("/reports"),
   generateReport: (body: any) =>
     req<any>("/reports/generate", { method: "POST", body: JSON.stringify(body) }),

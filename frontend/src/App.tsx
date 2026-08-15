@@ -3,12 +3,13 @@ import Sidebar from "./components/layout/Sidebar";
 import Overview from "./pages/Overview";
 import Topics from "./pages/Topics";
 import Opportunities from "./pages/Opportunities";
-import Suggestions from "./pages/Suggestions";
+import ImprovementTracking from "./pages/ImprovementTracking";
+import EffectCurves from "./pages/EffectCurves";
 import Reports from "./pages/Reports";
-import ClosedLoop from "./pages/ClosedLoop";
 import Settings from "./pages/Settings";
 import StoreAdmin from "./pages/StoreAdmin";
 import DataEntry from "./pages/DataEntry";
+import DataFlow from "./pages/DataFlow";
 import TechDocs from "./pages/TechDocs";
 import StorePage from "./pages/StorePage";
 import ProductPage from "./pages/ProductPage";
@@ -23,10 +24,13 @@ export default function App() {
           <Route path="/overview" element={<Overview />} />
           <Route path="/topics" element={<Topics />} />
           <Route path="/opportunities" element={<Opportunities />} />
-          <Route path="/suggestions" element={<Suggestions />} />
+          <Route path="/suggestions" element={<ImprovementTracking defaultView="list" />} />
+          <Route path="/improvement-tracking" element={<ImprovementTracking />} />
+          <Route path="/closed-loop" element={<ImprovementTracking defaultView="flow" />} />
+          <Route path="/effects" element={<EffectCurves />} />
           <Route path="/reports" element={<Reports />} />
-          <Route path="/closed-loop" element={<ClosedLoop />} />
           <Route path="/data-entry" element={<DataEntry />} />
+          <Route path="/dataflow" element={<DataFlow />} />
           <Route path="/store-admin" element={<StoreAdmin />} />
           <Route path="/tech-docs" element={<TechDocs />} />
           <Route path="/stores/:sid" element={<StorePage />} />
