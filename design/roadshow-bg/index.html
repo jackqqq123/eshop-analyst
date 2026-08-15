@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>小熊电器 · 客户原声分析与产品改进挖掘 — 路演演示</title>
+<style>
+  :root {
+    --primary: #2563EB;
+    --primary-2: #3B82F6;
+    --primary-soft: #60A5FA;
+    --text: #F1F5F9;
+    --text-2: #94A3B8;
+    --text-3: #64748B;
+    --line: rgba(148, 163, 184, .16);
+    --card: linear-gradient(170deg, rgba(30,41,59,.45), rgba(15,23,42,.28));
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: #05070D;   /* 留边底色：近黑，letterbox 视觉统一 */
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: var(--text);
+  }
+
+  /* ---------- 舞台：固定 1920×1080，JS 做 aspect-fit 等比居中缩放 ---------- */
+  .stage {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1920px; height: 1080px;
+    transform-origin: top left;
+    overflow: hidden;
+    background:
+      linear-gradient(160deg, #0B1220 0%, #0D1A30 55%, #1E293B 100%);
+  }
+
+  /* ---------- 背景：缓慢流动的光晕 ---------- */
+  .bg-blob { position: absolute; inset: 0; pointer-events: none; }
+  .bg-blob .glow {
+    position: absolute; border-radius: 50%; filter: blur(90px);
+    opacity: 0; will-change: transform, opacity;
+  }
+  .glow.g1 {
+    width: 760px; height: 760px; left: -180px; top: -160px;
+    background: radial-gradient(circle, rgba(37,99,235,.50), rgba(37,99,235,0) 70%);
+    animation: drift1 46s ease-in-out infinite;
+  }
+  .glow.g2 {
+    width: 900px; height: 900px; right: -260px; top: 60px;
+    background: radial-gradient(circle, rgba(59,130,246,.34), rgba(59,130,246,0) 70%);
+    animation: drift2 58s ease-in-out infinite;
+  }
+  .glow.g3 {
+    width: 640px; height: 640px; left: 42%; bottom: -300px;
+    background: radial-gradient(circle, rgba(37,99,235,.28), rgba(37,99,235,0) 70%);
+    animation: drift3 52s ease-in-out infinite;
+  }
+  @keyframes drift1 {
+    0%   { transform: translate(0,0) scale(1); opacity: .85; }
+    33%  { transform: translate(120px, 90px) scale(1.15); opacity: .55; }
+    66%  { transform: translate(40px, -60px) scale(.95); opacity: .75; }
+    100% { transform: translate(0,0) scale(1); opacity: .85; }
+  }
+  @keyframes drift2 {
+    0%   { transform: translate(0,0) scale(1); opacity: .7; }
+    33%  { transform: translate(-140px, 70px) scale(1.12); opacity: .45; }
+    66%  { transform: translate(-60px, -90px) scale(.9); opacity: .6; }
+    100% { transform: translate(0,0) scale(1); opacity: .7; }
+  }
+  @keyframes drift3 {
+    0%   { transform: translate(0,0) scale(1); opacity: .6; }
+    50%  { transform: translate(60px, -50px) scale(1.1); opacity: .4; }
+    100% { transform: translate(0,0) scale(1); opacity: .6; }
+  }
+
+  /* ---------- 背景：细网格 ---------- */
+  .grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(to right,  rgba(148,163,184,.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148,163,184,.06) 1px, transparent 1px);
+    background-size: 80px 80px;
+    -webkit-mask-image: radial-gradient(ellipse 78% 68% at 50% 46%, #000 42%, transparent 100%);
+            mask-image: radial-gradient(ellipse 78% 68% at 50% 46%, #000 42%, transparent 100%);
+  }
+  .grid::before {
+    content: "";
+    position: absolute; left: 50%; top: 44%;
+    width: 1240px; height: 560px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(ellipse at center, rgba(37,99,235,.10), transparent 70%);
+  }
+
+  /* ---------- 顶部细线 ---------- */
+  .topline {
+    position: absolute; left: 0; right: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, transparent 0%, rgba(37,99,235,.7) 30%, #3B82F6 50%, rgba(37,99,235,.7) 70%, transparent 100%);
+  }
+
+  /* ---------- 内容层 ---------- */
+  .content {
+    position: relative; z-index: 2;
+    height: 100%;
+    padding: 48px 96px 40px;
+    display: flex; flex-direction: column;
+  }
+
+  /* 页眉 */
+  .head {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 44px; flex: none;
+  }
+  .brand { display: flex; align-items: center; gap: 15px; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, #2563EB, #3B82F6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff; font-weight: 700;
+    box-shadow: 0 0 20px rgba(37,99,235,.55);
+  }
+  .brand .name { font-size: 20px; font-weight: 600; letter-spacing: .5px; color: var(--text); }
+  .brand .en { font-size: 13px; color: var(--text-3); letter-spacing: 1.5px; margin-top: 1px; }
+
+  .chip {
+    display: flex; align-items: center; gap: 11px;
+    padding: 7px 18px; border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(30,41,59,.55);
+    color: var(--text-2); font-size: 16px; letter-spacing: 1px;
+  }
+  .chip .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--primary-2);
+    box-shadow: 0 0 12px rgba(59,130,246,.9);
+    animation: pulse 3.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: .35; }
+  }
+
+  /* ---------- 幻灯片容器 ---------- */
+  .slides { position: relative; flex: 1; min-height: 0; }
+  .slide {
+    position: absolute; inset: 0;
+    padding: 14px 16px 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(26px);
+    transition: opacity .55s ease, transform .55s ease;
+    pointer-events: none;
+  }
+  .slide.active { opacity: 1; transform: none; pointer-events: auto; }
+
+  .se {
+    display: flex; align-items: center; gap: 16px;
+    font-size: 26px; color: var(--primary-soft); letter-spacing: 5px; font-weight: 500;
+  }
+  .se::before, .se::after {
+    content: ""; width: 44px; height: 2px;
+    background: linear-gradient(90deg, var(--primary), transparent);
+  }
+  .se::after { background: linear-gradient(90deg, transparent, var(--primary)); }
+
+  .st {
+    margin-top: 16px;
+    font-size: 60px; font-weight: 800; letter-spacing: 2px; line-height: 1.18;
+    background: linear-gradient(180deg, #FFFFFF 30%, #BFDBFE 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+  }
+  .st .hl { -webkit-text-fill-color: #3B82F6; color: #3B82F6; font-weight: 800; }
+
+  .panel {
+    border: 1px solid var(--line); border-radius: 14px;
+    background: var(--card);
+    padding: 26px 30px;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-head { display: flex; align-items: center; gap: 13px; flex: none; }
+  .panel-head .tag {
+    flex: none; width: 36px; height: 36px; border-radius: 9px;
+    background: rgba(37,99,235,.16); border: 1px solid rgba(37,99,235,.4);
+    color: var(--primary-soft); font-size: 18px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .panel-head h3 { font-size: 24px; font-weight: 700; letter-spacing: 1px; }
+  .panel-head .hint { margin-left: auto; font-size: 15px; color: var(--text-3); letter-spacing: 1px; }
+
+  /* ============================================================
+     第 1 页 · 主要亮点
+     ============================================================ */
+  .s1 .flow { margin-top: 44px; display: flex; align-items: center; gap: 20px; }
+  .s1 .fcard {
+    min-width: 320px; padding: 26px 44px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: var(--card);
+  }
+  .s1 .fcard .v { font-size: 64px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+  .s1 .fcard .v em { font-style: normal; font-size: 34px; color: var(--text-2); font-weight: 600; margin-left: 6px; }
+  .s1 .fcard .l { margin-top: 10px; font-size: 22px; color: var(--text-2); letter-spacing: 1px; }
+  .s1 .fcard .s { margin-top: 5px; font-size: 16px; color: var(--text-3); }
+  .s1 .flow .arr { font-size: 40px; font-weight: 700; color: rgba(148,163,184,.5); }
+  .s1 .chips { margin-top: 38px; display: flex; gap: 18px; }
+  .s1 .chips .c {
+    padding: 12px 30px; border-radius: 999px;
+    border: 1px solid rgba(37,99,235,.45); background: rgba(37,99,235,.12);
+    color: var(--primary-soft); font-size: 23px; letter-spacing: 1px;
+  }
+  .s1 .tagline { margin-top: 32px; font-size: 27px; color: var(--text-2); letter-spacing: 2px; }
+
+  /* ============================================================
+     第 2 页 · 背景与痛点
+     ============================================================ */
+  .s2 .pains { margin-top: 42px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; width: 100%; }
+  .s2 .pain {
+    text-align: left; padding: 26px 26px 22px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+  }
+  .s2 .pain .n {
+    width: 42px; height: 42px; border-radius: 10px;
+    background: rgba(37,99,235,.16); border: 1px solid rgba(37,99,235,.4);
+    color: var(--primary-soft); font-size: 20px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .s2 .pain .t { margin-top: 15px; font-size: 25px; font-weight: 700; color: #fff; line-height: 1.35; }
+  .s2 .pain .d { margin-top: 8px; font-size: 18px; color: var(--text-2); line-height: 1.6; }
+  .s2 .quant { margin-top: 32px; display: flex; gap: 20px; }
+  .s2 .q {
+    padding: 16px 46px; border-radius: 12px;
+    border: 1px solid rgba(37,99,235,.35); background: rgba(37,99,235,.10);
+  }
+  .s2 .q .v { font-size: 32px; font-weight: 800; color: var(--primary-soft); font-variant-numeric: tabular-nums; }
+  .s2 .q .l { margin-top: 4px; font-size: 18px; color: var(--text-2); }
+
+  /* ============================================================
+     第 3 页 · 技术方案
+     ============================================================ */
+  .s3 .pipe { margin-top: 38px; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .s3 .mod {
+    text-align: left; padding: 24px 28px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+  }
+  .s3 .mod .mh { display: flex; align-items: center; gap: 16px; }
+  .s3 .mod .no {
+    flex: none; width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(37,99,235,.18); border: 1px solid rgba(37,99,235,.45);
+    color: var(--primary-soft); font-size: 22px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .s3 .mod .t { font-size: 26px; font-weight: 700; color: #fff; letter-spacing: 1px; }
+  .s3 .mod .s { margin-top: 12px; font-size: 19px; color: var(--text-2); line-height: 1.55; }
+  .s3 .pipefoot { margin-top: 26px; font-size: 20px; color: var(--text-3); letter-spacing: 2px; }
+
+  /* ============================================================
+     第 4 页 · 解决效果
+     ============================================================ */
+  .s4 .cols { margin-top: 32px; width: 100%; display: grid; grid-template-columns: 1.08fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+  .s4 .topics { margin-top: 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 9px; }
+  .s4 .trow { display: grid; grid-template-columns: 250px 1fr 110px; align-items: center; gap: 16px; }
+  .s4 .trow .nm { font-size: 21px; color: var(--text-2); letter-spacing: 1px; white-space: nowrap; text-align: left; }
+  .s4 .trow .nm .sev {
+    display: inline-block; margin-left: 10px;
+    font-size: 14px; font-weight: 700; color: #0B1220;
+    background: linear-gradient(135deg, #FCD34D, #F59E0B);
+    border-radius: 5px; padding: 1px 8px; letter-spacing: 1px;
+  }
+  .s4 .track { position: relative; height: 13px; border-radius: 7px; background: rgba(148,163,184,.14); overflow: hidden; }
+  .s4 .fill {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px;
+    background: linear-gradient(90deg, rgba(37,99,235,.55), #3B82F6);
+    box-shadow: 0 0 14px rgba(37,99,235,.5);
+  }
+  .s4 .fill.alert {
+    background: linear-gradient(90deg, rgba(245,158,11,.45), #F59E0B);
+    box-shadow: 0 0 14px rgba(245,158,11,.5);
+  }
+  .s4 .slide.active .fill { animation: barIn 1.5s cubic-bezier(.2,.7,.2,1) backwards; }
+  @keyframes barIn { from { width: 0; } }
+  .s4 .trow .pv { font-size: 22px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; text-align: right; }
+  .s4 .trow .pv.alert { color: #FCD34D; }
+  .s4 .trow .pv small { font-size: 15px; color: var(--text-3); font-weight: 500; }
+
+  .s4 .opp { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; margin-top: 18px; }
+  .s4 .ob {
+    text-align: left; padding: 20px 24px;
+    border: 1px solid var(--line); border-radius: 12px; background: rgba(15,23,42,.38);
+  }
+  .s4 .ob .ot { font-size: 21px; font-weight: 700; color: #fff; letter-spacing: 1px; }
+  .s4 .ob .ot .hl { color: var(--primary-soft); }
+  .s4 .ob .od { margin-top: 8px; font-size: 18px; color: var(--text-2); line-height: 1.6; }
+  .s4 .ob .pili {
+    display: inline-block; margin-top: 10px; padding: 4px 14px; border-radius: 999px;
+    background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.45);
+    color: #FCD34D; font-size: 16px; font-weight: 600; letter-spacing: 1px;
+  }
+  .s4 .ob .pili.blue { background: rgba(37,99,235,.14); border-color: rgba(37,99,235,.5); color: var(--primary-soft); }
+
+  /* ============================================================
+     第 5 页 · 落地与使用
+     ============================================================ */
+  .s5 .cols { margin-top: 34px; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 30px; flex: 1; min-height: 0; }
+  .s5 .users { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 18px; }
+  .s5 .u {
+    text-align: left; padding: 22px 24px;
+    border: 1px solid var(--line); border-radius: 12px; background: rgba(15,23,42,.38);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .s5 .u .ut { display: flex; align-items: center; gap: 12px; }
+  .s5 .u .ic {
+    flex: none; width: 38px; height: 38px; border-radius: 9px;
+    background: rgba(37,99,235,.16); border: 1px solid rgba(37,99,235,.4);
+    color: var(--primary-soft); font-size: 19px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .s5 .u .ut .role { font-size: 24px; font-weight: 700; color: #fff; }
+  .s5 .u .ud { margin-top: 10px; font-size: 18px; color: var(--text-2); line-height: 1.6; }
+
+  .s5 .deli { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; margin-top: 18px; }
+  .s5 .d {
+    display: flex; align-items: center; gap: 18px; text-align: left;
+    padding: 20px 24px;
+    border: 1px solid var(--line); border-radius: 12px; background: rgba(15,23,42,.38);
+  }
+  .s5 .d .dm { flex: none; width: 40px; height: 40px; border-radius: 9px; background: rgba(37,99,235,.16); border: 1px solid rgba(37,99,235,.4); color: var(--primary-soft); font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .s5 .d .dt { font-size: 23px; font-weight: 700; color: #fff; }
+  .s5 .d .dd { margin-top: 4px; font-size: 17px; color: var(--text-2); }
+
+  /* ============================================================
+     第 6 页 · 展望
+     ============================================================ */
+  .s6 .slogan {
+    margin-top: 40px; font-size: 84px; font-weight: 800; letter-spacing: 6px; line-height: 1.2;
+    background: linear-gradient(180deg, #FFFFFF 30%, #BFDBFE 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+  }
+  .s6 .evolve { margin-top: 44px; display: flex; gap: 24px; }
+  .s6 .ev {
+    width: 620px; text-align: left; padding: 26px 32px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+  }
+  .s6 .ev .et { font-size: 24px; font-weight: 700; color: #fff; letter-spacing: 1px; }
+  .s6 .ev .et .no { color: var(--primary-soft); margin-right: 10px; }
+  .s6 .ev .ed { margin-top: 10px; font-size: 19px; color: var(--text-2); line-height: 1.65; }
+  .s6 .tagline { margin-top: 40px; font-size: 27px; color: var(--text-2); letter-spacing: 3px; }
+  .s6 .tagline b { color: #fff; font-weight: 600; }
+
+  /* ---------- 底部导航 ---------- */
+  .nav {
+    flex: none; height: 50px; margin-top: 22px;
+    display: flex; align-items: center; justify-content: center; gap: 26px;
+  }
+  .nav .nbtn {
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid var(--line); background: rgba(30,41,59,.55);
+    color: var(--text-2); font-size: 26px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: color .15s, border-color .15s;
+  }
+  .nav .nbtn:hover { color: #fff; border-color: rgba(96,165,250,.6); }
+  .nav .dots { display: flex; gap: 12px; }
+  .nav .dots .d {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 1px solid rgba(148,163,184,.4); background: transparent;
+    cursor: pointer; padding: 0; transition: all .2s;
+  }
+  .nav .dots .d.on { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 12px rgba(37,99,235,.7); }
+  .nav .counter { font-size: 22px; color: var(--text-3); font-variant-numeric: tabular-nums; letter-spacing: 2px; min-width: 84px; text-align: center; }
+  .nav .auto {
+    padding: 9px 24px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(30,41,59,.55);
+    color: var(--text-2); font-size: 18px; font-family: inherit; letter-spacing: 1px;
+    cursor: pointer; transition: color .15s, border-color .15s;
+  }
+  .nav .auto.on { color: var(--primary-soft); border-color: rgba(37,99,235,.5); }
+
+  /* ---------- 全屏按钮（视口固定，低调） ---------- */
+  .fsbtn {
+    position: fixed; top: 18px; right: 22px; z-index: 50;
+    padding: 7px 16px; border-radius: 999px;
+    border: 1px solid rgba(148,163,184,.28);
+    background: rgba(11,18,32,.55);
+    color: #94A3B8; font-size: 14px; font-family: inherit; letter-spacing: 1px;
+    cursor: pointer;
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    transition: color .15s, border-color .15s;
+  }
+  .fsbtn:hover { color: #fff; border-color: rgba(96,165,250,.6); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bg-blob .glow, .chip .dot, .fill, .grid::before { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="stage" id="stage">
+    <!-- 背景层 -->
+    <div class="bg-blob">
+      <div class="glow g1"></div>
+      <div class="glow g2"></div>
+      <div class="glow g3"></div>
+    </div>
+    <div class="grid"></div>
+    <div class="topline"></div>
+
+    <!-- 内容层 -->
+    <div class="content">
+
+      <!-- 页眉 -->
+      <header class="head">
+        <div class="brand">
+          <div class="logo">熊</div>
+          <div>
+            <div class="name">小熊电器 · 客户原声智能分析</div>
+            <div class="en">EShop-Analyst · VOICE INTELLIGENCE</div>
+          </div>
+        </div>
+        <div class="chip"><span class="dot"></span>黑客松赛题 Demo · 2026</div>
+      </header>
+
+      <!-- 幻灯片 -->
+      <div class="slides" id="slides">
+
+        <!-- 第 1 页 · 主要亮点 -->
+        <section class="slide s1 active" data-i="0">
+          <div class="se">主要亮点 · HIGHLIGHTS</div>
+          <h1 class="st">客户原声分析<span class="hl"> &amp; </span>产品改进挖掘</h1>
+          <div class="flow">
+            <div class="fcard">
+              <div class="v">1,524</div>
+              <div class="l">原始客户原声</div>
+              <div class="s">咨询 / 评价多触点接入</div>
+            </div>
+            <div class="arr">›</div>
+            <div class="fcard">
+              <div class="v">1,101</div>
+              <div class="l">去重客户原声</div>
+              <div class="s">清洗 · 去重 · 切句</div>
+            </div>
+            <div class="arr">›</div>
+            <div class="fcard">
+              <div class="v">451</div>
+              <div class="l">投诉原声</div>
+              <div class="s">情感二次打标聚焦改进</div>
+            </div>
+          </div>
+          <div class="chips">
+            <div class="c">聚类 6 大问题主题</div>
+            <div class="c">六大模块全自动化管线</div>
+            <div class="c">从原声到改进建议的闭环</div>
+          </div>
+          <div class="tagline">让每一条客户原声 · 被听见 · 被量化 · 被改进</div>
+        </section>
+
+        <!-- 第 2 页 · 背景与痛点 -->
+        <section class="slide s2" data-i="1">
+          <div class="se">背景与痛点 · BACKGROUND</div>
+          <h1 class="st">原声做完工单，就沉没了</h1>
+          <div class="pains">
+            <div class="pain">
+              <div class="n">1</div>
+              <div class="t">原声分散、零沉淀</div>
+              <div class="d">分散在聊天记录 / 评价 / 退货原因 / 问大家多个触点</div>
+            </div>
+            <div class="pain">
+              <div class="n">2</div>
+              <div class="t">人工翻阅成本极高</div>
+              <div class="d">数万条会话靠人工逐条看，基本「做了工单就结束」</div>
+            </div>
+            <div class="pain">
+              <div class="n">3</div>
+              <div class="t">重复问题无归类</div>
+              <div class="d">反复出现的问题没有归类汇总，迭代优先级难量化</div>
+            </div>
+            <div class="pain">
+              <div class="n">4</div>
+              <div class="t">缺少自动化闭环</div>
+              <div class="d">没有「客服声音 → 产品改进建议」的自动化工具</div>
+            </div>
+          </div>
+          <div class="quant">
+            <div class="q">
+              <div class="v">数万条 / 日</div>
+              <div class="l">客服日接待咨询量</div>
+            </div>
+            <div class="q">
+              <div class="v">过百条 / 月</div>
+              <div class="l">估算可挖掘的改进机会</div>
+            </div>
+            <div class="q">
+              <div class="v">「数据」≠「信息」</div>
+              <div class="l">本质问题：有数据，没信息</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 第 3 页 · 技术方案 -->
+        <section class="slide s3" data-i="2">
+          <div class="se">技术方案 · SOLUTION</div>
+          <h1 class="st">六大模块 · 全自动化管线</h1>
+          <div class="pipe">
+            <div class="mod">
+              <div class="mh"><div class="no">1</div><div class="t">多源接入清洗</div></div>
+              <div class="s">客服 / 评价 / 退货 / 问大家多触点接入，去重 · 切句 · 标准字段</div>
+            </div>
+            <div class="mod">
+              <div class="mh"><div class="no">2</div><div class="t">AI 聚类主题挖掘</div></div>
+              <div class="s">HDBSCAN 密度聚类 + bge 中文向量 + LLM 主题命名</div>
+            </div>
+            <div class="mod">
+              <div class="mh"><div class="no">3</div><div class="t">问题量化 · 机会识别</div></div>
+              <div class="s">5 因子机会评分，产出优先级矩阵，可解释可下钻</div>
+            </div>
+            <div class="mod">
+              <div class="mh"><div class="no">4</div><div class="t">改进建议报告</div></div>
+              <div class="s">LLM 结构化建议生成（问题 / 证据 / 方案 / 预期收益），人工确认兜底</div>
+            </div>
+            <div class="mod">
+              <div class="mh"><div class="no">5</div><div class="t">决策看板与报告</div></div>
+              <div class="s">决策看板实时概览，周报一键导出 PPT / PDF</div>
+            </div>
+            <div class="mod">
+              <div class="mh"><div class="no">6</div><div class="t">闭环跟踪验证</div></div>
+              <div class="s">建议落地回到原声看声量变化，PDCA 循环持续改进</div>
+            </div>
+          </div>
+          <div class="pipefoot">信号级打标 · 机会分可解释 · 人机协同不越权 · 闭环可验证</div>
+        </section>
+
+        <!-- 第 4 页 · 解决效果 -->
+        <section class="slide s4" data-i="3">
+          <div class="se">解决效果 · RESULTS</div>
+          <h1 class="st">6 大问题主题 · 真实投诉占比</h1>
+          <div class="cols">
+            <div class="panel">
+              <div class="panel-head">
+                <div class="tag">01</div>
+                <h3>聚类主题 · 投诉占比</h3>
+                <div class="hint">严重度 5 · 风险最高</div>
+              </div>
+              <div class="topics">
+                <div class="trow">
+                  <span class="nm">充不进电</span>
+                  <div class="track"><div class="fill" style="width:100%; animation-delay:.05s"></div></div>
+                  <span class="pv">13.5<small>%</small></span>
+                </div>
+                <div class="trow">
+                  <span class="nm">壶盖解体 · 玻璃炸裂<span class="sev">严重度5</span></span>
+                  <div class="track"><div class="fill alert" style="width:98.5%; animation-delay:.2s"></div></div>
+                  <span class="pv alert">13.3<small>%</small></span>
+                </div>
+                <div class="trow">
+                  <span class="nm">退货退款</span>
+                  <div class="track"><div class="fill" style="width:87%; animation-delay:.35s"></div></div>
+                  <span class="pv">11.8<small>%</small></span>
+                </div>
+                <div class="trow">
+                  <span class="nm">发货物流</span>
+                  <div class="track"><div class="fill" style="width:78.5%; animation-delay:.5s"></div></div>
+                  <span class="pv">10.6<small>%</small></span>
+                </div>
+                <div class="trow">
+                  <span class="nm">内胆配件</span>
+                  <div class="track"><div class="fill" style="width:51%; animation-delay:.65s"></div></div>
+                  <span class="pv">6.9<small>%</small></span>
+                </div>
+                <div class="trow">
+                  <span class="nm">噪音</span>
+                  <div class="track"><div class="fill" style="width:27%; animation-delay:.8s"></div></div>
+                  <span class="pv">3.6<small>%</small></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div class="tag">02</div>
+                <h3>机会量化 · 建议输出</h3>
+                <div class="hint">影响面 × 严重度 × 可行性</div>
+              </div>
+              <div class="opp">
+                <div class="ob">
+                  <div class="ot">机会分 <span class="hl">可量化、可排序</span></div>
+                  <div class="od">影响面 × 严重度 × 可行性 → 优先级矩阵，每条机会可下钻到原声与商品</div>
+                  <span class="pili">TOP 优先 · 壶盖解体·玻璃炸裂（严重度 5）</span>
+                </div>
+                <div class="ob">
+                  <div class="ot">结构化改进建议 <span class="hl">LLM 输出</span></div>
+                  <div class="od">问题描述 / 证据原声 / 建议方案 / 预期收益，人工可编辑覆盖</div>
+                  <span class="pili blue">&gt;3 条可落地建议 · 含优先级排序</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 第 5 页 · 落地与使用 -->
+        <section class="slide s5" data-i="4">
+          <div class="se">落地与使用 · ADOPTION</div>
+          <h1 class="st">谁在用 · 交付什么</h1>
+          <div class="cols">
+            <div class="panel">
+              <div class="panel-head">
+                <div class="tag">01</div>
+                <h3>使用对象</h3>
+                <div class="hint">覆盖全渠道在售产品</div>
+              </div>
+              <div class="users">
+                <div class="u">
+                  <div class="ut"><div class="ic">领</div><div class="role">客服组长</div></div>
+                  <div class="ud">一线问题一手归集，替代人工翻阅</div>
+                </div>
+                <div class="u">
+                  <div class="ut"><div class="ic">理</div><div class="role">客服主管经理</div></div>
+                  <div class="ud">批量周报、管理改进闭环推进</div>
+                </div>
+                <div class="u">
+                  <div class="ut"><div class="ic">品</div><div class="role">品控团队</div></div>
+                  <div class="ud">量化问题清单与严重度排序</div>
+                </div>
+                <div class="u">
+                  <div class="ut"><div class="ic">数</div><div class="role">客服数据运营</div></div>
+                  <div class="ud">全量原声主题下钻、报表导出</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div class="tag">02</div>
+                <h3>交付能力</h3>
+                <div class="hint">提效 · 辅助决策 · 内容生成</div>
+              </div>
+              <div class="deli">
+                <div class="d">
+                  <div class="dm">效</div>
+                  <div>
+                    <div class="dt">改进后效果曲线</div>
+                    <div class="dd">建议落地后原声声量对比，闭环验证效果</div>
+                  </div>
+                </div>
+                <div class="d">
+                  <div class="dm">报</div>
+                  <div>
+                    <div class="dt">报告导出</div>
+                    <div class="dd">周报一键导出 PPT / PDF，直达决策层</div>
+                  </div>
+                </div>
+                <div class="d">
+                  <div class="dm">闭</div>
+                  <div>
+                    <div class="dt">工单-建议闭环派单</div>
+                    <div class="dd">从主题直达责任方，建议派单落地跟踪</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 第 6 页 · 展望 -->
+        <section class="slide s6" data-i="5">
+          <div class="se">展望 · OUTLOOK</div>
+          <div class="slogan">解放双手 · 助力企业合作共赢</div>
+          <div class="evolve">
+            <div class="ev">
+              <div class="et"><span class="no">演进 01</span>从品类到全量</div>
+              <div class="ed">从养生壶等 6 个 SKU 到全渠道全品类规模覆盖</div>
+            </div>
+            <div class="ev">
+              <div class="et"><span class="no">演进 02</span>闭环自动回填</div>
+              <div class="ed">建议落地自动验证声量变化，AI 辅助派单与效果追踪</div>
+            </div>
+          </div>
+          <div class="tagline"><b>让每一条客户原声</b> · 被听见 · 被量化 · 被改进</div>
+        </section>
+
+      </div>
+
+      <!-- 底部导航 -->
+      <footer class="nav">
+        <button id="prevBtn" class="nbtn" type="button" aria-label="上一页">‹</button>
+        <div class="dots" id="dots">
+          <button class="d" type="button" data-i="0"></button>
+          <button class="d" type="button" data-i="1"></button>
+          <button class="d" type="button" data-i="2"></button>
+          <button class="d" type="button" data-i="3"></button>
+          <button class="d" type="button" data-i="4"></button>
+          <button class="d" type="button" data-i="5"></button>
+        </div>
+        <div class="counter" id="counter">1 / 6</div>
+        <button id="nextBtn" class="nbtn" type="button" aria-label="下一页">›</button>
+        <button id="autoBtn" class="auto" type="button">自动播放</button>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- 全屏按钮：视口固定 -->
+  <button id="fsbtn" class="fsbtn" type="button">全屏</button>
+
+<script>
+  (function () {
+    var stage = document.getElementById('stage');
+    var fsbtn = document.getElementById('fsbtn');
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var dots = Array.prototype.slice.call(document.querySelectorAll('#dots .d'));
+    var counter = document.getElementById('counter');
+    var prevBtn = document.getElementById('prevBtn');
+    var nextBtn = document.getElementById('nextBtn');
+    var autoBtn = document.getElementById('autoBtn');
+
+    var cur = 0, timer = null;
+    var TOTAL = slides.length;
+
+    // ---------- 页切换 ----------
+    function show(i) {
+      cur = ((i % TOTAL) + TOTAL) % TOTAL;
+      slides.forEach(function (s, k) { s.classList.toggle('active', k === cur); });
+      dots.forEach(function (d, k) { d.classList.toggle('on', k === cur); });
+      counter.textContent = (cur + 1) + ' / ' + TOTAL;
+      // 切到第 4 页时重放条形图入场动画
+      if (cur === 3) {
+        slides[cur].querySelectorAll('.fill').forEach(function (f) {
+          f.style.animation = 'none';
+          void f.offsetWidth;
+          f.style.animation = '';
+        });
+      }
+      if (timer) { stopAuto(); startAuto(); }   // 手动翻页时重置自动播放计时
+    }
+    function goNext() { show(cur + 1); }
+    function goPrev() { show(cur - 1); }
+
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () { show(+d.getAttribute('data-i')); });
+    });
+
+    // 键盘 ←/→
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
+    });
+
+    // ---------- 自动播放（默认关闭） ----------
+    function stopAuto() {
+      if (timer) { clearInterval(timer); timer = null; }
+      autoBtn.classList.remove('on');
+      autoBtn.textContent = '自动播放';
+    }
+    function startAuto() {
+      stopAuto();
+      autoBtn.classList.add('on');
+      autoBtn.textContent = '暂停';
+      timer = setInterval(goNext, 8000);
+    }
+    autoBtn.addEventListener('click', function () {
+      if (timer) stopAuto(); else startAuto();
+    });
+
+    // ---------- 初始页：支持 ?s=N 深链 ----------
+    var m = location.search.match(/[?&]s=(\d+)/);
+    show(m ? +m[1] : 0);
+
+    // ---------- aspect-fit 等比居中缩放（1920×1080 舞台，留黑边居中） ----------
+    function fit() {
+      var vw = window.innerWidth, vh = window.innerHeight;
+      var s = Math.min(vw / 1920, vh / 1080);
+      stage.style.transform = 'scale(' + s + ')';
+      stage.style.left = ((vw - 1920 * s) / 2) + 'px';
+      stage.style.top  = ((vh - 1080 * s) / 2) + 'px';
+    }
+
+    // ---------- 全屏切换（Safari/Chrome/Edge，含 -webkit 前缀） ----------
+    function fsElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || null;
+    }
+    function toggleFullscreen() {
+      if (!fsElement()) {
+        var el = document.documentElement;
+        var p = null;
+        if (el.requestFullscreen) p = el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) p = el.webkitRequestFullscreen();
+        if (p && p.catch) p.catch(function () {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+    function syncFsUI() {
+      fsbtn.textContent = fsElement() ? '退出全屏' : '全屏';
+    }
+
+    fsbtn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', function () { syncFsUI(); fit(); });
+    document.addEventListener('webkitfullscreenchange', function () { syncFsUI(); fit(); });
+    window.addEventListener('resize', fit);
+
+    syncFsUI();
+    fit();
+  })();
+</script>
+</body>
+</html>
