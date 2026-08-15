@@ -85,6 +85,7 @@ export default function Decisions() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
+  const [onlyPushed, setOnlyPushed] = useState(true);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [pushingId, setPushingId] = useState<number | null>(null);
   const [pushResult, setPushResult] = useState<{ id: number; ticket: string; pushed: boolean; note?: string } | null>(null);
@@ -95,6 +96,7 @@ export default function Decisions() {
       const params: Record<string, string> = {};
       if (storeId) params.store_id = storeId;
       if (status) params.status = status;
+      if (onlyPushed) params.only_pushed = "1";
       const rows = await api.actionList(params);
       setRows(rows as DecisionAction[]);
       setError(null);
@@ -103,7 +105,7 @@ export default function Decisions() {
     } finally {
       setLoading(false);
     }
-  }, [storeId, status]);
+  }, [storeId, status, onlyPushed]);
 
   useEffect(() => {
     load();
@@ -137,6 +139,15 @@ export default function Decisions() {
             <option key={s} value={s}>{SUG_FLOW_LABEL[s] || s}</option>
           ))}
         </select>
+        <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-2 cursor-pointer select-none" title="只显示已推送 OA 工单的建议">
+          <input
+            type="checkbox"
+            checked={onlyPushed}
+            onChange={(e) => { setOnlyPushed(e.target.checked); setExpandedId(null); }}
+            className="accent-primary"
+          />
+          只看已推送工单
+        </label>
         <span className="ml-auto text-[11px] text-ink-3">共 {rows.length} 条 · 公式 0.3×机会+0.25×趋势+0.2×退货+0.15×好评+0.1×可解决</span>
       </div>
 
@@ -197,18 +208,19 @@ export default function Decisions() {
                         <td className="py-2.5 pr-3"><StatusTag s={a.status || "draft"} /></td>
                         <td className="py-2.5 pr-4">
                           <div className="flex items-center justify-end gap-2">
-                            {a.oa_ticket_no && (
-                              <Badge tone="green" >{a.oa_ticket_no}</Badge>
-                            )}
-                            <button
-                              onClick={() => handlePush(a)}
-                              disabled={pushing}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-white text-[11px] hover:bg-primary-hover disabled:opacity-60"
-                              title="推送到 OA（未配置 OA 返回 mock 回执）"
-                            >
+                            {a.oa_ticket_no ? (
+                              <Badge tone="green">{a.oa_ticket_no}</Badge>
+                            ) : (
+                              <button
+                                onClick={() => handlePush(a)}
+                                disabled={pushing}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-white text-[11px] hover:bg-primary-hover disabled:opacity-60"
+                                title="推送到 OA（未配置 OA 返回 mock 回执）"
+                              >
                               {pushing ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
                               推送到 OA
                             </button>
+                            )}
                           </div>
                         </td>
                       </tr>

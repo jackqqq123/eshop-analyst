@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft, ChevronRight, ClipboardList, FileText, Loader2,
-  Pencil, Play, Search, Sparkles, X,
+  Pencil, Play, Search, Send, Sparkles, X,
 } from "lucide-react";
 import { api } from "../lib/api";
 import type { Suggestion, SuggestionPage } from "../types/api";
@@ -173,6 +173,20 @@ function ListView({
   const [page, setPage] = useState(1);
   const [qInput, setQInput] = useState("");
   const [editing, setEditing] = useState<Suggestion | null>(null);
+  const [pushingId, setPushingId] = useState<number | null>(null);
+
+  const handlePushOa = async (s: Suggestion) => {
+    setPushingId(s.id);
+    try {
+      const res = await api.oaPush({ suggestion_id: s.id });
+      alert(res?.pushed ? `已推送到 OA：${res.oa_ticket_no}` : `推送未配置/失败：${res?.note || ""}`);
+      reload();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPushingId(null);
+    }
+  };
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
   const pageRows = filteredRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -286,6 +300,11 @@ function ListView({
                   </td>
                   <td className="py-2.5 pr-4">
                     <div className="flex items-center justify-end gap-2">
+                      {s.oa_ticket_no && (
+                        <span className="text-[10px] text-pos truncate max-w-[110px]" title={`OA工单号 ${s.oa_ticket_no}`}>
+                          {s.oa_ticket_no}
+                        </span>
+                      )}
                       <button
                         onClick={() => setEditing(s)}
                         className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border text-[11px] text-ink-2 hover:border-primary hover:text-primary"
@@ -298,6 +317,19 @@ function ListView({
                         title="推进到下一状态"
                       >
                         <Play size={12} /> 流转
+                      </button>
+                      <button
+                        onClick={() => handlePushOa(s)}
+                        disabled={pushingId === s.id || !!s.oa_ticket_no}
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] ${
+                          s.oa_ticket_no
+                            ? "bg-bg text-ink-3 border border-border cursor-not-allowed"
+                            : "bg-primary text-white hover:bg-primary-hover"
+                        } disabled:opacity-60`}
+                        title={s.oa_ticket_no ? `已推送（工单号 ${s.oa_ticket_no}）` : "推送到 OA"}
+                      >
+                        {pushingId === s.id ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
+                        推送到 OA
                       </button>
                     </div>
                   </td>
@@ -365,6 +397,23 @@ export function SuggestionModal({
   const [status, setStatus] = useState(sug.status ?? "draft");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [oaPushing, setOaPushing] = useState(false);
+  const [oaTicket, setOaTicket] = useState<string | null>(sug.oa_ticket_no ?? null);
+  const [oaNote, setOaNote] = useState<string | null>(null);
+
+  const handlePushOa = async () => {
+    setOaPushing(true);
+    setOaNote(null);
+    try {
+      const res = await api.oaPush({ suggestion_id: sug.id });
+      if (res?.oa_ticket_no) setOaTicket(res.oa_ticket_no);
+      setOaNote(res?.note || (res?.pushed ? "已推送" : "推送未配置"));
+    } catch (e) {
+      setOaNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOaPushing(false);
+    }
+  };
 
   const splitLines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
   const qt = sug.quantified_target || {};
@@ -504,6 +553,35 @@ export function SuggestionModal({
                 {depts.trim() && <div className="text-[11px] text-ink-2">部门：{splitLines(depts).join(" / ")}</div>}
                 {benefit.trim() && <div className="text-[11px] text-ink-2 leading-snug">预期收益：{benefit}</div>}
               </div>
+            </div>
+            {/* OA 状态：工单号 + 推送到 OA */}
+            <div className="bg-bg border border-border rounded p-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-2 mb-1.5">
+                <span>OA 状态</span>
+                {oaTicket ? (
+                  <Badge tone="green">{oaTicket}</Badge>
+                ) : (
+                  <Badge tone="gray">未推送</Badge>
+                )}
+              </div>
+              {oaTicket ? (
+                <div className="text-[11px] text-ink-3">
+                  {sug.pushed_at && <div>推送时间：{sug.pushed_at.slice(0, 16)}</div>}
+                  <div className="mt-1 text-pos">已推送 OA 工单，不可重复推送</div>
+                </div>
+              ) : (
+                <>
+                  <button
+                    onClick={handlePushOa}
+                    disabled={oaPushing}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-white text-[11px] hover:bg-primary-hover disabled:opacity-60"
+                  >
+                    {oaPushing ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
+                    推送到 OA
+                  </button>
+                  {oaNote && <div className="mt-1.5 text-[11px] text-ink-3">{oaNote}</div>}
+                </>
+              )}
             </div>
           </div>
 

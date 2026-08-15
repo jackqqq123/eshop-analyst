@@ -8,7 +8,7 @@
 
 from typing import Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from sqlalchemy import or_, select
 
 from app.clients.pg_client import eshop_pg_client_manager
@@ -45,9 +45,13 @@ async def action_list(
     store_id: Optional[str] = None,
     product_id: Optional[str] = None,
     status: Optional[str] = None,
+    only_pushed: Optional[int] = Query(None, ge=0, le=1),
     limit: int = 100,
 ):
-    """优先级行动清单：待处理建议按 priority_score 降序"""
+    """优先级行动清单：待处理建议按 priority_score 降序
+
+    only_pushed=1：只返回已推送 OA 工单（oa_ticket_no 非空）的建议。
+    """
     async with eshop_pg_client_manager.session_factory() as session:
         stmt = select(SuggestionORM)
         conds = []
@@ -55,6 +59,8 @@ async def action_list(
             conds.append(SuggestionORM.product_id == product_id)
         if status:
             conds.append(SuggestionORM.status == status)
+        if only_pushed:
+            conds.append(SuggestionORM.oa_ticket_no.isnot(None))
         if store_id:
             ids = await store_topic_ids(session, store_id)
             pids = await store_product_ids(session, store_id)
