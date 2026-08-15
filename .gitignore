@@ -10,3 +10,4 @@ data/exports/
 frontend/node_modules/
 frontend/dist/
 logs/
+data/*.log
