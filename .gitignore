@@ -16,3 +16,5 @@ logs/
 data/*.log
 .claude/secret-cleanup-backup
 .git.backup-secret-cleanup
+.claude/skills
+.impeccable

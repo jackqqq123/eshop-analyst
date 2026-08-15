@@ -25,7 +25,7 @@ class ProductORM(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     product_id: Mapped[str] = mapped_column(String(64), unique=True, comment="商品id（与 voices/orders.product_id 对齐）")
-    store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属（经 store_aliases 归并）")
+    store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属（按原始店铺名归并）")
     product_title: Mapped[str | None] = mapped_column(String(512), comment="商品标题（自动）")
     image_url: Mapped[str | None] = mapped_column(String(512), comment="商品主图链接（自动，订单导出主图）")
     product_url: Mapped[str | None] = mapped_column(String(512), comment="商品链接（自动，含 item.htm?id=）")

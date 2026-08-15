@@ -1,11 +1,11 @@
-/** 店铺管理页（V2-M1 F1）：店铺 CRUD + 成员角色 + 店铺名归并确认
- * - 点击店铺弹出模态框：第一部分店铺信息（含成员/别名管理），第二部分店铺概览图表
+/** 店铺管理页（V2-M1 F1）：店铺 CRUD + 成员角色
+ * - 点击店铺弹出模态框：第一部分店铺信息（含成员管理），第二部分店铺概览图表
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type * as echarts from "echarts";
-import { Plus, Trash2, CheckCircle2, UserPlus, ExternalLink, X } from "lucide-react";
+import { Plus, Trash2, UserPlus, ExternalLink, X } from "lucide-react";
 import { api } from "../lib/api";
 import { Card, Badge } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
@@ -27,7 +27,6 @@ interface Store {
   order_count: number;
   return_rate: number | null;
   member_count: number;
-  pending_aliases: number;
 }
 
 interface Member {
@@ -36,13 +35,6 @@ interface Member {
   display_name: string | null;
   role: string;
   is_admin: boolean;
-}
-
-interface Alias {
-  id: number;
-  alias: string;
-  source: string;
-  confirmed: boolean;
 }
 
 const ROLES = ["product_manager", "department_manager", "store_manager", "operator"];
@@ -110,7 +102,7 @@ export default function StoreAdmin() {
 
   return (
     <div>
-      <Topbar title="店铺管理" subtitle="店铺 CRUD / 成员角色 / 店铺名归并确认" />
+      <Topbar title="店铺管理" subtitle="店铺 CRUD / 成员角色" />
 
       <div className="px-6 pt-5 pb-6 space-y-3">
         {/* 店铺列表 */}
@@ -126,7 +118,6 @@ export default function StoreAdmin() {
                   <th className="py-2 pr-2 font-medium text-right">好评率</th>
                   <th className="py-2 pr-2 font-medium text-right">订单</th>
                   <th className="py-2 pr-2 font-medium text-right">退货率</th>
-                  <th className="py-2 pr-2 font-medium text-right">待确认别名</th>
                   <th className="py-2 font-medium"></th>
                 </tr>
               </thead>
@@ -151,13 +142,6 @@ export default function StoreAdmin() {
                     <td className="py-2 pr-2 text-right">{s.order_count}</td>
                     <td className="py-2 pr-2 text-right">
                       {s.return_rate != null ? <Badge tone={s.return_rate > 5 ? "red" : "green"}>{s.return_rate}%</Badge> : "-"}
-                    </td>
-                    <td className="py-2 pr-2 text-right">
-                      {s.pending_aliases > 0 ? (
-                        <Badge tone="amber">{s.pending_aliases} 条待确认</Badge>
-                      ) : (
-                        "-"
-                      )}
                     </td>
                     <td className="py-2 text-right">
                       <button
@@ -229,7 +213,6 @@ export default function StoreAdmin() {
 interface StoreDetail extends Store {
   products: { product_id: string; product_title: string | null; image_url: string | null; sales_count: number | null; good_review_rate: number | null; return_rate: number | null; price_min: number | null; price_max: number | null }[];
   members: Member[];
-  aliases: Alias[];
 }
 
 function StoreModal({ store, onClose }: { store: Store; onClose: () => void }) {
@@ -271,13 +254,6 @@ function StoreModal({ store, onClose }: { store: Store; onClose: () => void }) {
   const handleRemoveMember = async (mid: number) => {
     if (!detail) return;
     await api.removeMember(detail.id, mid);
-    const d = await api.storeDetail(detail.id);
-    setDetail(d as StoreDetail);
-  };
-
-  const handleConfirmAlias = async (aid: number, confirmed: boolean) => {
-    if (!detail) return;
-    await api.confirmAlias(detail.id, aid, { confirmed });
     const d = await api.storeDetail(detail.id);
     setDetail(d as StoreDetail);
   };
@@ -347,60 +323,32 @@ function StoreModal({ store, onClose }: { store: Store; onClose: () => void }) {
                   </div>
                 </div>
 
-                {/* 成员 + 别名 */}
+                {/* 成员 */}
                 <div className="grid grid-cols-2 gap-4 mt-4">
                   <div className="bg-bg border border-border rounded p-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[12px] font-semibold text-ink-2">成员（{detail?.members.length ?? 0}）</span>
-                      <button
-                        onClick={handleAddMember}
+                    <span className="text-[12px] font-semibold text-ink-2">成员（{detail?.members.length ?? 0}）</span>
+                    <button
+                      onClick={handleAddMember}
                         className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border text-[11px] hover:border-primary hover:text-primary"
-                      >
-                        <UserPlus size={12} /> 添加
-                      </button>
-                    </div>
-                    <div className="space-y-1.5">
-                      {(detail?.members ?? []).length === 0 && (
-                        <div className="text-[11px] text-ink-3">暂无成员</div>
-                      )}
-                      {(detail?.members ?? []).map((m) => (
-                        <div key={m.id} className="flex items-center justify-between gap-2 py-1 border-b border-border/40 last:border-0">
-                          <div>
-                            <div className="text-[12px] font-medium">{m.display_name || m.user_id}</div>
-                            <div className="text-[11px] text-ink-3">{ROLE_LABEL[m.role] || m.role}{m.is_admin ? " · 管理员" : ""}</div>
-                          </div>
-                          <button className="text-ink-3 hover:text-neg" onClick={() => handleRemoveMember(m.id)}>
-                            <Trash2 size={13} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+                    >
+                      <UserPlus size={12} /> 添加
+                    </button>
                   </div>
-                  <div className="bg-bg border border-border rounded p-3">
-                    <div className="text-[12px] font-semibold text-ink-2 mb-2">店铺名归并</div>
-                    <div className="space-y-1.5">
-                      {(detail?.aliases ?? []).length === 0 && (
-                        <div className="text-[11px] text-ink-3">无别名记录</div>
-                      )}
-                      {(detail?.aliases ?? []).map((a) => (
-                        <div key={a.id} className="flex items-center justify-between gap-2 py-1 border-b border-border/40 last:border-0">
-                          <div className="min-w-0">
-                            <div className="text-[12px] truncate">{a.alias}</div>
-                            <div className="text-[11px] text-ink-3">来源：{a.source}</div>
-                          </div>
-                          {a.confirmed ? (
-                            <Badge tone="green">已确认</Badge>
-                          ) : (
-                            <button
-                              className="inline-flex items-center gap-1 text-primary text-[12px] hover:underline"
-                              onClick={() => handleConfirmAlias(a.id, true)}
-                            >
-                              <CheckCircle2 size={13} /> 确认归并
-                            </button>
-                          )}
+                  <div className="space-y-1.5">
+                    {(detail?.members ?? []).length === 0 && (
+                      <div className="text-[11px] text-ink-3">暂无成员</div>
+                    )}
+                    {(detail?.members ?? []).map((m) => (
+                      <div key={m.id} className="flex items-center justify-between gap-2 py-1 border-b border-ink/20 last:border-0">
+                        <div>
+                          <div className="text-[12px] font-medium">{m.display_name || m.user_id}</div>
+                          <div className="text-[11px] text-ink-3">{ROLE_LABEL[m.role] || m.role}{m.is_admin ? " · 管理员" : ""}</div>
                         </div>
-                      ))}
-                    </div>
+                        <button className="text-ink-3 hover:text-neg" onClick={() => handleRemoveMember(m.id)}>
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </Card>
@@ -493,7 +441,7 @@ function storeSentiment(dist: Record<string, number>): echarts.EChartsOption {
     series: [
       {
         type: "bar",
-        data: rows.map((r) => ({ value: r.value, itemStyle: { color: r.color, borderRadius: [0, 3, 3, 0] } })),
+        data: rows.map((r) => ({ value: r.value, itemStyle: { color: r.color, borderRadius: 0 } })),
         barWidth: 16,
         label: { show: true, position: "right", color: COLORS.text2, fontSize: 11, formatter: "{c}" },
       },

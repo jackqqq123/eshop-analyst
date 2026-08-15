@@ -16,7 +16,6 @@ ENUM_NOTES = {
     "stores.platform": ["tmall", "jd", "douyin", "other"],
     "stores.status": ["active", "disabled"],
     "store_members.role": ["product_manager", "department_manager", "store_manager", "operator"],
-    "store_aliases.source": ["auto_import", "manual", "backfill_v2_m1"],
     "orders.refund_status": ["none(未退款)", "pending(退款中)", "refunded(退款成功)"],
     "voices.emotion_final": ["negative", "neutral", "positive"],
     "voices.voice_type": ["咨询", "问大家", "评价"],

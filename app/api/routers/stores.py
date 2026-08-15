@@ -1,4 +1,4 @@
-"""stores 路由：店铺 CRUD / 成员管理 / 别名归并确认 / current（V2-M1 F1）
+"""stores 路由：店铺 CRUD / 成员管理 / current（V2-M1 F1）
 
 store scope 说明：当前无账号体系，`GET /api/stores/current` 返回全部 active 店铺，
 预留「用户→店铺集映射」接口（M4 鉴权时替换为按当前用户可访问店铺集过滤）。
@@ -15,7 +15,6 @@ from app.models import (
     OpportunityORM,
     OrderORM,
     ProductORM,
-    StoreAliasORM,
     StoreMemberORM,
     StoreORM,
     TopicORM,
@@ -64,10 +63,6 @@ class MemberIn(BaseModel):
     is_admin: bool | None = False
 
 
-class AliasConfirmIn(BaseModel):
-    confirmed: bool = True
-
-
 # ---------- 店铺列表（含统计） ----------
 
 @router.get("/stores")
@@ -101,11 +96,6 @@ async def list_stores():
             member_count = (await session.execute(
                 select(func.count()).select_from(StoreMemberORM).where(StoreMemberORM.store_id == s.id)
             )).scalar() or 0
-            pending_aliases = (await session.execute(
-                select(func.count()).select_from(StoreAliasORM).where(
-                    StoreAliasORM.store_id == s.id, StoreAliasORM.confirmed.is_(False)
-                )
-            )).scalar() or 0
             items.append({
                 **_store_dict(s),
                 "voice_count": voice_count,
@@ -114,7 +104,6 @@ async def list_stores():
                 "order_count": order_total,
                 "return_rate": round(refunded / order_total * 100, 2) if order_total else None,
                 "member_count": member_count,
-                "pending_aliases": pending_aliases,
             })
     return items
 
@@ -176,7 +165,6 @@ async def delete_store(sid: int):
         if not s:
             raise HTTPException(404, "store not found")
         await session.execute(delete(StoreMemberORM).where(StoreMemberORM.store_id == s.id))
-        await session.execute(delete(StoreAliasORM).where(StoreAliasORM.store_id == s.id))
         await session.delete(s)
         await session.commit()
     return {"ok": True}
@@ -184,14 +172,11 @@ async def delete_store(sid: int):
 
 @router.get("/stores/{sid}")
 async def get_store(sid: int):
-    """店铺详情：基本信息 + 店内商品列表 + 该店改进机会聚合（V2-M2 F5 扩展）+ 别名 + 成员"""
+    """店铺详情：基本信息 + 店内商品列表 + 该店改进机会聚合（V2-M2 F5 扩展）+ 成员"""
     async with eshop_pg_client_manager.session_factory() as session:
         s = (await session.execute(select(StoreORM).where(StoreORM.id == sid))).scalar_one_or_none()
         if not s:
             raise HTTPException(404, "store not found")
-        aliases = (await session.execute(
-            select(StoreAliasORM).where(StoreAliasORM.store_id == s.id).order_by(StoreAliasORM.id)
-        )).scalars().all()
         members = (await session.execute(
             select(StoreMemberORM).where(StoreMemberORM.store_id == s.id)
         )).scalars().all()
@@ -248,56 +233,12 @@ async def get_store(sid: int):
             for p in products
         ],
         "opportunities": opportunities,
-        "aliases": [
-            {"id": a.id, "alias": a.alias, "source": a.source, "confirmed": a.confirmed}
-            for a in aliases
-        ],
         "members": [
             {"id": m.id, "user_id": m.user_id, "display_name": m.display_name,
              "role": m.role, "is_admin": bool(m.is_admin)}
             for m in members
         ],
     }
-
-
-# ---------- 别名归并确认 ----------
-
-@router.get("/stores/{sid}/aliases")
-async def list_aliases(sid: int):
-    async with eshop_pg_client_manager.session_factory() as session:
-        aliases = (await session.execute(
-            select(StoreAliasORM).where(StoreAliasORM.store_id == sid).order_by(StoreAliasORM.id)
-        )).scalars().all()
-    return [
-        {"id": a.id, "alias": a.alias, "source": a.source, "confirmed": a.confirmed}
-        for a in aliases
-    ]
-
-
-@router.patch("/stores/{sid}/aliases/{aid}")
-async def confirm_alias(sid: int, aid: int, body: AliasConfirmIn):
-    async with eshop_pg_client_manager.session_factory() as session:
-        a = (await session.execute(
-            select(StoreAliasORM).where(StoreAliasORM.id == aid, StoreAliasORM.store_id == sid)
-        )).scalar_one_or_none()
-        if not a:
-            raise HTTPException(404, "alias not found")
-        a.confirmed = body.confirmed
-        await session.commit()
-    return {"id": a.id, "alias": a.alias, "confirmed": a.confirmed}
-
-
-@router.delete("/stores/{sid}/aliases/{aid}")
-async def delete_alias(sid: int, aid: int):
-    async with eshop_pg_client_manager.session_factory() as session:
-        a = (await session.execute(
-            select(StoreAliasORM).where(StoreAliasORM.id == aid, StoreAliasORM.store_id == sid)
-        )).scalar_one_or_none()
-        if not a:
-            raise HTTPException(404, "alias not found")
-        await session.delete(a)
-        await session.commit()
-    return {"ok": True}
 
 
 # ---------- 店铺成员 ----------

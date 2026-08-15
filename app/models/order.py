@@ -26,7 +26,7 @@ class OrderORM(Base):
     order_no: Mapped[str | None] = mapped_column(String(64), comment="父订单编号（一个父订单可拆多行子订单）")
     sub_order_no: Mapped[str] = mapped_column(String(64), unique=True, comment="子订单编号（每行一个商品）")
     channel: Mapped[str | None] = mapped_column(String(32), comment="渠道，如 淘宝/天猫")
-    store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属（经 store_aliases 归并）")
+    store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属（按原始店铺名归并）")
     product_id: Mapped[str | None] = mapped_column(String(64), comment="商品id（从 商品链接 item.htm?id= 解析）")
     product_title: Mapped[str | None] = mapped_column(String(512), comment="商品标题")
     sku_name: Mapped[str | None] = mapped_column(String(128), comment="颜色分类/规格名")

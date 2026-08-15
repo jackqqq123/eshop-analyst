@@ -73,10 +73,6 @@ export const api = {
   deleteStore: (id: number) =>
     req<any>(`/stores/${id}`, { method: "DELETE" }),
   storeDetail: (id: number) => req<any>(`/stores/${id}`),
-  confirmAlias: (sid: number, aid: number, body: any) =>
-    req<any>(`/stores/${sid}/aliases/${aid}`, { method: "PATCH", body: JSON.stringify(body) }),
-  deleteAlias: (sid: number, aid: number) =>
-    req<any>(`/stores/${sid}/aliases/${aid}`, { method: "DELETE" }),
   members: (sid: number) => req<any>(`/stores/${sid}/members`),
   addMember: (sid: number, body: any) =>
     req<any>(`/stores/${sid}/members`, { method: "POST", body: JSON.stringify(body) }),

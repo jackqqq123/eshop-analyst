@@ -2,7 +2,7 @@
 
 - 评论数据：走现有清洗/去重管线（clean_content/dedup_key）写 voices + sources
 - 订单数据：行级字段校验（必填/格式/枚举/日期）→ 写 orders + sources
-- 店铺名归并：两类数据都按 shop_name 归并写 store_id（见 app/services/store_merge.py）
+- 店铺归并：两类数据都按原始 shop_name 精确归并写 store_id（见 app/services/store_merge.py）
 """
 
 import io
@@ -294,7 +294,7 @@ async def import_orders(session, df: pd.DataFrame, batch_id: str, source_key: st
 
     order_dicts = []
     for rec in records:
-        store = await resolve_store(session, rec.pop("shop_name", None), platform="tmall", source="import_order")
+        store = await resolve_store(session, rec.pop("shop_name", None), platform="tmall")
         order_dicts.append({
             "order_no": rec["order_no"],
             "sub_order_no": rec["sub_order_no"],
@@ -417,7 +417,7 @@ async def import_comments(session, df: pd.DataFrame, batch_id: str, source_key: 
     voice_dicts = []
     for rec in kept_records:
         shop = rec.pop("shop_name", None)
-        store = await resolve_store(session, shop, platform="tmall", source="import_comment")
+        store = await resolve_store(session, shop, platform="tmall")
         rec["store_id"] = store.store_id if store else None
         voice_dicts.append(rec)
 

@@ -10,7 +10,7 @@ from app.models.product import ProductORM
 from app.models.product_setting import ProductSettingORM
 from app.models.report import ReportSnapshotORM
 from app.models.source import SourceORM
-from app.models.store import StoreAliasORM, StoreMemberORM, StoreORM
+from app.models.store import StoreMemberORM, StoreORM
 from app.models.suggestion import SuggestionORM
 from app.models.topic import TopicMembershipORM, TopicORM
 from app.models.voice import VoiceORM
@@ -29,7 +29,6 @@ __all__ = [
     "ReportSnapshotORM",
     "StoreORM",
     "StoreMemberORM",
-    "StoreAliasORM",
     "OrderORM",
     "ProductORM",
     "ProductSettingORM",

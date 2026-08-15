@@ -1,4 +1,4 @@
-"""V2-M1 增量迁移：新增 stores/store_members/store_aliases/orders/import_templates 表 + voices 加列（幂等，可重复跑）
+"""V2-M1 增量迁移：新增 stores/store_members/orders/import_templates 表 + voices 加列（幂等，可重复跑）
 
 无 alembic，沿用 migrate_v2_m0 的幂等风格：
 - 新表：Base.metadata.create_all 只会建不存在的表
@@ -27,7 +27,7 @@ VOICE_NEW_COLUMNS = [
 ]
 
 # 本次迁移新增的表（create_all 幂等）
-NEW_TABLES = ["stores", "store_members", "store_aliases", "orders", "import_templates"]
+NEW_TABLES = ["stores", "store_members", "orders", "import_templates"]
 
 
 async def main():

@@ -18,7 +18,6 @@ interface StoreDetail {
   status: string;
   products: Product[];
   opportunities: ProductOpportunity[];
-  aliases: { id: number; alias: string; source: string; confirmed: boolean }[];
 }
 
 export default function StorePage() {
@@ -73,15 +72,6 @@ export default function StorePage() {
             <div>
               <div className="text-[11px] text-ink-3 mb-0.5">改进机会</div>
               <div className="text-ink-2">{detail.opportunities.length}</div>
-            </div>
-            <div>
-              <div className="text-[11px] text-ink-3 mb-0.5">店铺名别名</div>
-              <div className="flex flex-wrap gap-1">
-                {(detail.aliases || []).map((a) => (
-                  <Badge key={a.id} tone={a.confirmed ? "green" : "amber"}>{a.alias}</Badge>
-                ))}
-                {(detail.aliases || []).length === 0 && <span className="text-[12px] text-ink-3">无</span>}
-              </div>
             </div>
           </div>
         </Card>
