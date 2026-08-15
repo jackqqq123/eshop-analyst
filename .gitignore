@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 conf/llm_settings.json
+conf/oa_settings.json
 data/embeddings/
 data/clusters/
 data/exports/

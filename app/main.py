@@ -13,6 +13,7 @@ from app.api.routers import (
     decisions,
     docs,
     imports,
+    integrations,
     meta,
     metrics,
     opportunities,
@@ -58,6 +59,8 @@ def create_app() -> FastAPI:
     app.include_router(docs.router)
     # V2-M4 F11 优先级决策
     app.include_router(decisions.router)
+    # V2-M4 F12 OA 对接 + 对外接口
+    app.include_router(integrations.router)
 
     return app
 
