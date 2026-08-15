@@ -111,6 +111,14 @@ export const api = {
   // V2-M2 F6 体验度量
   metricsOverview: (params?: Record<string, string>) =>
     req<any>(`/metrics/overview${qs(params || {})}`),
+
+  // V2-M4 F11 优先级决策
+  actionList: (params?: Record<string, string>) =>
+    req<any>(`/decisions/action-list${qs(params || {})}`),
+
+  // V2-M4 F12 反馈闭环（OA 推送）
+  oaPush: (body: any) =>
+    req<any>("/integrations/oa/push", { method: "POST", body: JSON.stringify(body) }),
 };
 
 export function exportUrl(id: number, format: "pptx" | "pdf") {

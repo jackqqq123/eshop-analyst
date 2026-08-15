@@ -161,6 +161,67 @@ export interface Suggestion {
   source: string | null;
   is_human_edited: boolean;
   created_at?: string | null;
+  // V2-M4 F11/F12
+  priority_score?: number | null;
+  priority_basis?: PriorityBasis | null;
+  oa_ticket_no?: string | null;
+  pushed_at?: string | null;
+}
+
+export interface PriorityFactor {
+  points: number;
+  score?: number | null;
+  frequency?: number | null;
+  impact?: number | null;
+  severity?: number | null;
+  trend?: number | null;
+  return_rate_score?: number | null;
+  trend_score?: number | null;
+  rate_pct?: number | null;
+  orders_total?: number | null;
+  refunded?: number | null;
+  pending?: number | null;
+  good_rate?: number | null;
+  rated?: number | null;
+  defaulted?: boolean;
+  solvability_score?: number | null;
+}
+
+export interface PriorityBasis {
+  weights: Record<string, number>;
+  factors: {
+    opportunity: PriorityFactor;
+    trend_worsening: PriorityFactor;
+    return_rate: PriorityFactor;
+    review_impact: PriorityFactor;
+    solvability: PriorityFactor;
+  };
+  thresholds: { P0: number; P1: number };
+  level: string;
+}
+
+// V2-M4 F11 优先级行动清单
+export interface DecisionAction {
+  id: number;
+  opportunity_id: number | null;
+  topic_id: number | null;
+  product_id: string | null;
+  title: string | null;
+  problem_desc: string | null;
+  measures: string[];
+  expected_benefit: string | null;
+  quantified_target: { metric?: string; baseline?: number; target?: number };
+  involved_departments: string[];
+  priority: string | null;
+  status: string | null;
+  priority_score: number | null;
+  priority_basis: PriorityBasis | null;
+  opportunity_score: number | null;
+  return_rate_pct: number | null;
+  trend_score: number | null;
+  solvability_score: number | null;
+  oa_ticket_no: string | null;
+  pushed_at: string | null;
 }
 
 export interface SuggestionPage {

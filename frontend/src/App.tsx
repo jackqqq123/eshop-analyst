@@ -13,6 +13,7 @@ import DataFlow from "./pages/DataFlow";
 import TechDocs from "./pages/TechDocs";
 import StorePage from "./pages/StorePage";
 import ProductPage from "./pages/ProductPage";
+import Decisions from "./pages/Decisions";
 
 export default function App() {
   return (
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/tech-docs" element={<TechDocs />} />
           <Route path="/stores/:sid" element={<StorePage />} />
           <Route path="/products/:pid" element={<ProductPage />} />
+          <Route path="/decisions" element={<Decisions />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>
