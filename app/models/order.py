@@ -24,7 +24,7 @@ class OrderORM(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     order_no: Mapped[str | None] = mapped_column(String(64), comment="父订单编号（一个父订单可拆多行子订单）")
-    sub_order_no: Mapped[str] = mapped_column(String(64), unique=True, comment="子订单编号（每行一个商品）")
+    sub_order_no: Mapped[str | None] = mapped_column(String(64), unique=True, comment="子订单编号（每行一个商品，可缺失=允许入库）")
     channel: Mapped[str | None] = mapped_column(String(32), comment="渠道，如 淘宝/天猫")
     store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属（按原始店铺名归并）")
     product_id: Mapped[str | None] = mapped_column(String(64), comment="商品id（从 商品链接 item.htm?id= 解析）")

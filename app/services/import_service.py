@@ -193,7 +193,18 @@ def _col(df: pd.DataFrame, key: str, column_map: dict):
 # ---------- 订单导入 ----------
 
 def validate_order_row(row: dict, line_no: int) -> tuple[dict | None, list[dict]]:
-    """校验一行订单，返回 (清洗后的记录 or None, 行级错误清单)"""
+    """校验一行订单，返回 (清洗后的记录 or None, 行级错误清单)
+
+    标志性字段硬校验（任一不过整行拒收）：
+    - 商品链接：必须能解析出 product_id（item.htm?id=）
+    - 下单日期：必填 + 格式 YYYY-MM-DD
+    - 商品退款状态：枚举 未退款/退款中/退款成功
+    - 数量 / 单价 / 订单实付款：有值则必须是合法数值，否则整行拒收
+    （用户决定 B：数量/单价/实付款解析失败 → 「订单第N行异常，不做入库处理」）
+
+    软校验（缺失不拒收，按空值入库）：
+    - 订单编号 / 子订单编号：可缺失（子订单编号 NULL 时不去重冲突）
+    """
     errors: list[dict] = []
 
     def err(field, reason):
@@ -213,11 +224,6 @@ def validate_order_row(row: dict, line_no: int) -> tuple[dict | None, list[dict]
     qty_raw = sget("数量")
     price_raw = sget("单价")
     amount_raw = sget("订单实付款")
-
-    if not order_no:
-        err("订单编号", "必填")
-    if not sub_no:
-        err("子订单编号", "必填")
 
     product_id = parse_product_id(product_url)
     if not product_id:
@@ -242,26 +248,35 @@ def validate_order_row(row: dict, line_no: int) -> tuple[dict | None, list[dict]
         try:
             quantity = int(float(qty_raw))
         except ValueError:
-            err("数量", f"应为整数，收到: {qty_raw}")
+            err("数量", "应为整数")
+
     unit_price = None
     if price_raw:
         try:
             unit_price = float(price_raw)
         except ValueError:
-            err("单价", f"应为数值，收到: {price_raw}")
+            err("单价", "应为数值")
+
     total_amount = None
     if amount_raw:
         try:
             total_amount = float(amount_raw)
         except ValueError:
-            err("订单实付款", f"应为数值，收到: {amount_raw}")
+            err("订单实付款", "应为数值")
 
     if errors:
+        # 数值/枚举类格式错误属于「订单异常」：整行拒收并给出统一提示（用户决定 B）
+        fmt_errors = [e for e in errors if e["field"] in ("数量", "单价", "订单实付款", "商品退款状态")]
+        if fmt_errors:
+            errors = [
+                {"row": line_no, "field": "整行",
+                 "reason": "订单异常，不做入库处理：" + "；".join(f"{e['field']}{e['reason']}" for e in errors)}
+            ]
         return None, errors
 
     return {
-        "order_no": order_no,
-        "sub_order_no": sub_no,
+        "order_no": order_no or None,
+        "sub_order_no": sub_no or None,
         "channel": "淘宝",
         "shop_name": sget("店铺名称") or None,
         "product_id": product_id,
