@@ -56,6 +56,8 @@ V2 模块在 v1 数据链路上增量建表/加列，迁移均为幂等（可重
 # V2-M2 商品自动生成（ensure_products 在 GET /api/products 时自动触发，也可手动跑）
 # V2-M4 建议优先级回填（对现有建议计算 priority_score/basis）
 .venv/Scripts/python -m scripts.run_priorities
+# 商品主图补全（CSV 主图链接失效时，经虎窝淘镜像站按标题抓取真实主图 URL 回填）
+.venv/Scripts/python -m scripts.fetch_product_images
 ```
 
 V2 新增前端页面：数据录入 `/data-entry`、店铺管理 `/store-admin`、店铺页 `/stores/:id`、商品页 `/products/:id`、产品统计配置 `/product-settings`、优先级决策 `/decisions`、反馈对接 `/integrations`、技术文档 `/tech-docs`、数据处理流程 `/dataflow`、效果曲线 `/effects`（改进跟踪 `/improvement-tracking` 为列表+流程双视图）。

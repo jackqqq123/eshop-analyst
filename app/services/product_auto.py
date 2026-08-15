@@ -2,13 +2,65 @@
 
 数据导入后每商品自动出页：从 voices（原声/评价星级）与 orders（订单/退货/价格区间）
 聚合常规字段 upsert 到 products 表。人工补充字段（specs/owner/notes）在冲突更新时保留。
+
+image_url 防覆盖：订单 CSV 的「商品主图链接」可能是失效格式（img.alicdn.com/imgextra/
+i<id>_<hash>.jpg 现返回 404 + 1x1 占位 GIF）。当聚合出的主图 URL 与 DB 现值不同时，
+先做一次轻量 HEAD 探活：仅当新 URL 有效（200）才覆盖；失效则保留 DB 已有值。
+探活结果按 URL 进程内缓存，避免每次请求重复探测。
 """
+
+import asyncio
+import ssl
+import urllib.request
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import OrderORM, ProductORM, VoiceORM
+
+# 主图 URL 探活缓存：url -> bool（是否 200），避免每次 API 请求重复探测
+_IMG_LIVE_CACHE: dict[str, bool] = {}
+_IMG_UA = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/151.0 Safari/537.36",
+}
+_IMG_SSL_CTX = ssl.create_default_context()
+_IMG_SSL_CTX.check_hostname = False
+_IMG_SSL_CTX.verify_mode = ssl.CERT_NONE
+
+
+def _image_url_is_live(url: str) -> bool:
+    """轻量探活：HEAD 请求主图，200 视为有效，404/其它视为失效"""
+    if url in _IMG_LIVE_CACHE:
+        return _IMG_LIVE_CACHE[url]
+    try:
+        req = urllib.request.Request(url, headers=_IMG_UA, method="HEAD")
+        with urllib.request.urlopen(req, timeout=8, context=_IMG_SSL_CTX) as r:
+            live = r.status == 200
+    except Exception:  # noqa: BLE001
+        live = False
+    _IMG_LIVE_CACHE[url] = live
+    return live
+
+
+async def _probe_image_urls(records: list[dict], existing: dict[str, str | None]) -> None:
+    """探活并修正 records 里的 image_url：
+    仅当订单侧 URL 与 DB 现值不同时探活；新 URL 失效则保留 DB 现值。
+    """
+    changed = [(rec, rec.get("image_url"), existing.get(rec["product_id"]))
+               for rec in records
+               if rec.get("image_url") and rec["image_url"] != existing.get(rec["product_id"])]
+    if not changed:
+        return
+    await asyncio.gather(*[
+        asyncio.to_thread(_image_url_is_live, new)
+        for _, new, _ in changed
+        if new not in _IMG_LIVE_CACHE
+    ])
+    for rec, new, old in changed:
+        if not _image_url_is_live(new):
+            rec["image_url"] = old  # 新 URL 失效，保留 DB 现值（可为 None）
 
 
 def _json_safe(v):
@@ -112,6 +164,14 @@ async def ensure_products(session: AsyncSession) -> int:
 
     if not records:
         return 0
+    # 探活防覆盖：orders 侧主图失效时保留 DB 现值
+    existing_rows = (await session.execute(
+        select(ProductORM.product_id, ProductORM.image_url)
+        .where(ProductORM.product_id.in_([r["product_id"] for r in records]))
+    )).all()
+    existing = {r[0]: r[1] for r in existing_rows}
+    await _probe_image_urls(records, existing)
+
     stmt = pg_insert(ProductORM).values(records)
     stmt = stmt.on_conflict_do_update(
         index_elements=["product_id"],
