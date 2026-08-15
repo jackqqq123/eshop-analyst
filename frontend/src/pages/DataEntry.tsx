@@ -1,12 +1,35 @@
 /** 数据录入页（V2-M1 F3/F10）：评论/订单类型切换 → 上传 → 字段校验结果 → 数据处理过程可视化（SVG 泳道） */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Upload, Loader2, FileUp, X } from "lucide-react";
+import { Upload, Loader2, FileUp, X, CheckCircle2, XCircle, Loader } from "lucide-react";
 import { api } from "../lib/api";
 import { Card, Badge } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import Topbar from "../components/layout/Topbar";
 import DataFlow from "../components/dataflow/DataFlow";
+
+/** 导入进度阶段（与后端 STAGES 对齐） */
+const IMPORT_STAGES = [
+  { key: "ingest", name: "数据接入" },
+  { key: "clean", name: "清洗去重" },
+  { key: "emotion", name: "情感打标" },
+  { key: "cluster", name: "主题聚类" },
+  { key: "report", name: "报表生成" },
+];
+
+interface StageEvent {
+  type: string;
+  task_id: string;
+  stage_index: number;
+  stage_key: string;
+  stage_name: string;
+  stage_count: number;
+  stage_elapsed: number;
+  total_elapsed: number;
+  percent: number;
+  result?: Record<string, any>;
+  message?: string;
+}
 
 interface Template {
   id: number;
@@ -53,7 +76,7 @@ function matchesType(contentType: string | undefined, dataType: string): boolean
 }
 
 export default function DataEntry() {
-  const [dataType, setDataType] = useState("order");
+  const [dataType, setDataType] = useState("comment");
   const [templates, setTemplates] = useState<Template[]>([]);
   const [templateKey, setTemplateKey] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -62,6 +85,18 @@ export default function DataEntry() {
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // 导入进度模态框（SSE）
+  const [progressOpen, setProgressOpen] = useState(false);
+  const [taskId, setTaskId] = useState<string | null>(null);
+  const [stageIdx, setStageIdx] = useState(0);
+  const [stageCount, setStageCount] = useState(0);
+  const [stageElapsed, setStageElapsed] = useState(0);
+  const [totalElapsed, setTotalElapsed] = useState(0);
+  const [percent, setPercent] = useState(0);
+  const [importDone, setImportDone] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [finalStats, setFinalStats] = useState<Record<string, any> | null>(null);
+  const esRef = useRef<EventSource | null>(null);
   const [dataflow, setDataflow] = useState<DataflowNode[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,13 +147,29 @@ export default function DataEntry() {
     setUploading(true);
     setUploadError(null);
     setResult(null);
+    setImportError(null);
+    setImportDone(false);
+    setFinalStats(null);
+    setStageIdx(0);
+    setStageCount(0);
+    setTotalElapsed(0);
+    setPercent(0);
     try {
       const fd = new FormData();
       fd.append("data_type", dataType);
       fd.append("template_key", templateKey);
       fd.append("file", file);
       const r = await api.uploadImport(fd);
-      setResult(r);
+      const tid: string | undefined = r?.task_id;
+      if (!tid) {
+        // 兼容旧同步返回（如有）
+        setResult(r);
+      } else {
+        // 打开进度模态框 + 订阅 SSE
+        setTaskId(tid);
+        setProgressOpen(true);
+        connectSse(tid);
+      }
       // 清空文件选择状态（state + input 显示），避免重复导入同一文件
       setFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -128,6 +179,51 @@ export default function DataEntry() {
     } finally {
       setUploading(false);
     }
+  };
+
+  /** 订阅 SSE 导入进度 */
+  const connectSse = (tid: string) => {
+    if (esRef.current) esRef.current.close();
+    const es = new EventSource(`/api/imports/${tid}/stream`);
+    esRef.current = es;
+    es.onmessage = (ev) => {
+      try {
+        const d: StageEvent = JSON.parse(ev.data);
+        if (d.type === "stage") {
+          setStageIdx(d.stage_index);
+          setStageCount(d.stage_count);
+          setStageElapsed(d.stage_elapsed);
+          setTotalElapsed(d.total_elapsed);
+          setPercent(d.percent);
+        } else if (d.type === "done") {
+          setImportDone(true);
+          setPercent(100);
+          setFinalStats(d.result || null);
+          setResult({ task_id: tid, stats: d.result });
+          es.close();
+          esRef.current = null;
+          refreshDataflow();
+        } else if (d.type === "error") {
+          setImportError(d.message || "导入失败");
+          setImportDone(true);
+          es.close();
+          esRef.current = null;
+        }
+      } catch {
+        /* ignore */
+      }
+    };
+    es.onerror = () => {
+      // SSE 断线不立即报错（任务可能仍在跑），关闭后由轮询/重连兜底
+      es.close();
+      esRef.current = null;
+    };
+  };
+
+  const closeProgress = () => {
+    if (esRef.current) esRef.current.close();
+    esRef.current = null;
+    setProgressOpen(false);
   };
 
   /** 拖曳上传：选中文件（限制 CSV/Excel） */
@@ -260,10 +356,10 @@ export default function DataEntry() {
 
           {uploadError && <div className="text-[12px] text-neg mt-3">{uploadError}</div>}
 
-          {result && (
+          {result && result.stats && (
             <div className="mt-4 border-t border-border pt-3">
               <div className="flex items-center gap-2 flex-wrap text-[12px]">
-                <Badge tone="blue">批次 {result.batch_id}</Badge>
+                <Badge tone="blue">批次 {result.batch_id || result.task_id}</Badge>
                 <Badge tone={stats.error > 0 ? "red" : "green"}>原始 {stats.raw}</Badge>
                 {dataType === "comment" && <Badge tone="gray">去重 {stats.dedup}</Badge>}
                 {dataType === "order" && <Badge tone="gray">校验通过 {stats.valid}</Badge>}
@@ -335,6 +431,104 @@ export default function DataEntry() {
           </div>
         </Card>
       </div>
+
+      {/* 导入进度模态框（SSE 实时） */}
+      {progressOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-6" onClick={closeProgress}>
+          <div
+            className="bg-card border border-border rounded-lg shadow-xl w-full max-w-md flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border">
+              <span className="font-semibold text-ink text-[14px]">正在导入数据</span>
+              {importDone && (importError ? <XCircle size={16} className="text-neg" /> : <CheckCircle2 size={16} className="text-pos" />)}
+              <span className="ml-auto text-[11px] text-ink-3">{totalElapsed.toFixed(1)}s</span>
+              <button onClick={closeProgress} className="text-ink-3 hover:text-ink"><X size={16} /></button>
+            </div>
+
+            <div className="px-5 py-4 space-y-3">
+              {/* 总进度条 */}
+              <div>
+                <div className="flex justify-between text-[11px] text-ink-3 mb-1">
+                  <span>总体进度</span>
+                  <span className="tabular">{percent.toFixed(0)}%</span>
+                </div>
+                <div className="h-2 bg-bg border border-border rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full transition-all duration-300"
+                    style={{ width: `${percent}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* 分阶段推进（AI 思考式） */}
+              <div className="space-y-2">
+                {IMPORT_STAGES.map((s, i) => {
+                  const active = !importDone && i === stageIdx;
+                  const done = i < stageIdx || (importDone && !importError);
+                  const failed = importError && i === stageIdx;
+                  return (
+                    <div
+                      key={s.key}
+                      className={`flex items-center gap-3 px-3 py-2 rounded border ${
+                        active ? "border-primary bg-primary-soft" : failed ? "border-neg bg-neg-soft" : done ? "border-pos/30 bg-pos-soft" : "border-border bg-bg"
+                      }`}
+                    >
+                      {active ? (
+                        <Loader2 size={14} className="text-primary animate-spin shrink-0" />
+                      ) : done ? (
+                        <CheckCircle2 size={14} className="text-pos shrink-0" />
+                      ) : failed ? (
+                        <XCircle size={14} className="text-neg shrink-0" />
+                      ) : (
+                        <span className="w-3.5 h-3.5 rounded-full border border-ink-3 shrink-0" />
+                      )}
+                      <span className={`text-[13px] ${active ? "text-ink font-medium" : done ? "text-pos" : failed ? "text-neg" : "text-ink-3"}`}>
+                        {s.name}
+                      </span>
+                      {active && (
+                        <span className="ml-auto tabular text-[12px] text-primary font-semibold">
+                          {stageCount.toLocaleString()} 条 · {stageElapsed.toFixed(1)}s
+                        </span>
+                      )}
+                      {done && i === stageIdx && <span className="ml-auto text-[11px] text-ink-3">完成</span>}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* 完成 / 错误 */}
+              {importDone && (
+                <div className="mt-2">
+                  {importError ? (
+                    <div className="text-[12px] text-neg">导入失败：{importError}</div>
+                  ) : finalStats ? (
+                    <div className="flex items-center gap-2 flex-wrap text-[12px]">
+                      <Badge tone="green">导入完成</Badge>
+                      {finalStats.raw != null && <Badge tone="blue">原始 {finalStats.raw}</Badge>}
+                      {finalStats.dedup != null && <Badge tone="gray">去重 {finalStats.dedup}</Badge>}
+                      {finalStats.kept != null && <Badge tone="green">入库 {finalStats.kept}</Badge>}
+                      {finalStats.inserted != null && <Badge tone="green">入库 {finalStats.inserted}</Badge>}
+                      {finalStats.error != null && <Badge tone="amber">失败 {finalStats.error}</Badge>}
+                      {finalStats.valid != null && <Badge tone="gray">校验通过 {finalStats.valid}</Badge>}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              <div className="flex justify-end mt-2">
+                <button
+                  onClick={closeProgress}
+                  disabled={!importDone}
+                  className="px-4 py-1.5 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {importDone ? "关闭" : "导入中…"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

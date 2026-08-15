@@ -12,6 +12,7 @@ from app.api.routers import (
     dataflow,
     decisions,
     docs,
+    import_stream,
     imports,
     integrations,
     meta,
@@ -51,6 +52,8 @@ def create_app() -> FastAPI:
     app.include_router(stores.router)
     # V2-M1 F3 数据录入
     app.include_router(imports.router)
+    # V2-M6 导入任务 SSE 进度流
+    app.include_router(import_stream.router)
     app.include_router(orders.router)
     # V2-M5 SKU×主题 退货归因报表
     app.include_router(sku_topic.router)

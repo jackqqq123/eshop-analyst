@@ -202,7 +202,11 @@ async def do_import(
     source_name: str | None = Form(None),
     file: UploadFile = File(...),
 ):
-    """上传 CSV/Excel 导入评论或订单数据。column_map 由 template_key 决定（预置/自定义模板）。"""
+    """上传 CSV/Excel 导入评论或订单数据。
+
+    改为异步：立即返回 task_id，后台任务执行导入（含阶段进度），
+    前端用 SSE（/api/imports/{task_id}/stream）订阅进度并展示模态框。
+    """
     if data_type not in ("comment", "order"):
         raise HTTPException(400, "data_type 必须是 comment|order")
 
@@ -222,7 +226,6 @@ async def do_import(
             if not t:
                 raise HTTPException(404, f"模板不存在: {template_key}")
             # 兜底：模板类型必须与 data_type 匹配（review 模板=评论数据，order=订单）
-            # 否则会用订单模板校验评论数据 → 全表误报「原声内容 必填」
             if t.content_type == "order":
                 if data_type != "order":
                     raise HTTPException(400, f"模板 {template_key} 是订单模板，不能用于评论数据导入")
@@ -234,11 +237,14 @@ async def do_import(
             voice_type_default = t.voice_type_default
             content_type = t.content_type or data_type
         else:
+            if data_type == "comment":
+                raise HTTPException(400, "评论导入需要 template_key 或 column_map")
             column_map = {}
             channel_default = None
             voice_type_default = None
             content_type = data_type
 
+        # 快速校验表可读（不在此执行完整导入）
         df = read_table(file_bytes, filename)
         if df.empty:
             raise HTTPException(400, "表为空")
@@ -247,23 +253,28 @@ async def do_import(
         sk = source_key or f"{data_type}_{batch_id}"
         name = source_name or filename
 
-        if data_type == "order":
-            stats = await import_orders(session, df, batch_id, sk, name)
-        else:
-            if not column_map:
-                raise HTTPException(400, "评论导入需要 template_key 或 column_map")
-            stats = await import_comments(
-                session, df, batch_id, sk, name, column_map,
-                channel_default=channel_default, voice_type_default=voice_type_default,
-            )
-        await session.commit()
+    # 后台异步任务（阶段进度 + 真实导入）
+    from app.api.routers.import_stream import start_import_task
+    await start_import_task(
+        task_id=batch_id,
+        data_type=data_type,
+        template_key=template_key,
+        file_bytes=file_bytes,
+        filename=filename,
+        source_key=sk,
+        source_name=name,
+        column_map=column_map,
+        channel_default=channel_default,
+        voice_type_default=voice_type_default,
+    )
 
     return {
-        "batch_id": batch_id,
+        "task_id": batch_id,
         "data_type": data_type,
         "template_key": template_key,
         "source_key": sk,
-        "stats": stats,
+        "status": "running",
+        "message": "导入任务已启动，通过 /api/imports/{task_id}/stream 订阅进度",
     }
 
 
