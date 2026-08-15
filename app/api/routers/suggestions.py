@@ -25,6 +25,7 @@ def _to_dict(o):
         "expected_benefit": o.expected_benefit,
         "evidence_voice_ids": o.evidence_voice_ids or [],
         "evidence_texts": o.evidence_texts or [],
+        "quantified_target": o.quantified_target or {},
         "involved_departments": o.involved_departments or [],
         "priority": o.priority,
         "status": o.status,
@@ -42,6 +43,7 @@ class SuggestionEditIn(BaseModel):
     expected_benefit: str | None = None
     evidence_voice_ids: list | None = None
     evidence_texts: list | None = None
+    quantified_target: dict | None = None
     involved_departments: list[str] | None = None
     priority: str | None = None
 

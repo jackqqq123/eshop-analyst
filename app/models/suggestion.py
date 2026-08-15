@@ -33,6 +33,7 @@ class SuggestionORM(Base):
     expected_benefit: Mapped[str | None] = mapped_column(Text)
     evidence_voice_ids: Mapped[list | None] = mapped_column(JSON, comment="证据原声 voice_id 列表（B1）")
     evidence_texts: Mapped[list | None] = mapped_column(JSON, comment="[{'voice_id','text','channel'}] 证据原声引用（B1）")
+    quantified_target: Mapped[dict | None] = mapped_column(JSON, comment="{'metric','baseline','target'} 量化目标（B2）")
     involved_departments: Mapped[list | None] = mapped_column(JSON, comment="涉及部门")
     priority: Mapped[str | None] = mapped_column(String(8), comment="P0/P1/P2")
     status: Mapped[str | None] = mapped_column(String(16), default="draft",

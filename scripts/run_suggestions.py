@@ -73,6 +73,7 @@ async def run(limit: int = 10):
                 "name": topic.name,
                 "category": topic.taxonomy_category,
                 "keywords": topic.keywords,
+                "share_pct": float(topic.share_pct or 0),
             }, reps)
 
             s.add(SuggestionORM(

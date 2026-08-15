@@ -16,10 +16,11 @@ import asyncpg
 
 from app.conf.app_config import app_config
 
-# 新增列清单：B1 evidence_voice_ids / evidence_texts（B2 quantified_target 在 B2 提交中追加）
+# 新增列清单：B1 evidence_voice_ids / evidence_texts，B2 quantified_target
 NEW_COLUMNS = [
     ("evidence_voice_ids", "JSON"),
     ("evidence_texts", "JSON"),
+    ("quantified_target", "JSON"),
 ]
 
 

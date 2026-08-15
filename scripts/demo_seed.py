@@ -75,6 +75,9 @@ async def run():
                 log.warning("建议不足 %d 条，跳过第 %d 条", len(ordered_sugs), i + 1)
                 continue
             sug = ordered_sugs[i]
+            # B2: 把闭环基线同步写入建议量化目标（从 X% 降到 Y%），闭环曲线可对照验收
+            sug.quantified_target = demo["baseline"]
+            log.info("B2 同步量化目标到建议 #%d「%s」: %s", sug.id, sug.title, demo["baseline"])
             task = ClosedLoopTaskORM(
                 suggestion_id=sug.id,
                 task_title=demo["task_title"],
