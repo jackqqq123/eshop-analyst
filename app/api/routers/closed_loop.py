@@ -289,6 +289,13 @@ async def effects(store_id: str | None = None, suggestion_id: int | None = None)
                 sug = (await session.execute(
                     select(SuggestionORM).where(SuggestionORM.id == t.suggestion_id)
                 )).scalar_one_or_none()
+            metrics = [
+                {"date": m.metric_date.isoformat(), "share_pct": float(m.share_pct or 0) if m.share_pct else None,
+                 "delta": float(m.delta) if m.delta else None, "source": m.source}
+                for m in metrics
+            ]
+            # V2-M4 M5 演示数据标注：manual=demo 手工构造；auto=真实回测
+            data_source = "demo" if any(m.get("source") == "manual" for m in metrics) else "auto"
             result.append({
                 "task_id": t.id,
                 "task_title": t.task_title,
@@ -302,11 +309,8 @@ async def effects(store_id: str | None = None, suggestion_id: int | None = None)
                 "effect_window_days": t.effect_window_days,
                 "effect_metric": t.effect_metric,
                 "effect_verdict": t.effect_verdict,
-                "metrics": [
-                    {"date": m.metric_date.isoformat(), "share_pct": float(m.share_pct or 0) if m.share_pct else None,
-                     "delta": float(m.delta) if m.delta else None}
-                    for m in metrics
-                ],
+                "data_source": data_source,
+                "metrics": metrics,
             })
         await session.commit()
     return result

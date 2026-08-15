@@ -132,6 +132,11 @@ export default function EffectCurves() {
   }, [loadTrends]);
 
   const landmarks: TrendLandmark[] = useMemo(() => trends[0]?.landmarks || [], [trends]);
+  // V2-M4 M5 数据来源标注：auto=真实数据自动计算 / na=窗口内无数据
+  const dataSource: "auto" | "na" | "demo" | undefined = useMemo(
+    () => trends.find((t) => t.data_source)?.data_source,
+    [trends],
+  );
   const allDates = useMemo(() => {
     const set = new Set<string>();
     for (const t of trends) for (const p of t.points) set.add(p.date);
@@ -205,7 +210,17 @@ export default function EffectCurves() {
             </Card>
 
             {/* 多指标曲线 */}
-            <Card title="指标时序曲线" hint="叠加落地竖线（虚线）">
+            <Card
+              title="指标时序曲线"
+              hint={
+                <span className="inline-flex items-center gap-1.5">
+                  {dataSource === "na" && <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-ink-3 text-[10px]">na · 窗口内无数据</span>}
+                  {dataSource === "auto" && <span className="px-1.5 py-0.5 rounded-full bg-pos-soft text-[#16A34A] text-[10px]">auto · 真实数据</span>}
+                  {dataSource === "demo" && <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-[#B45309] text-[10px]">demo · 演示数据</span>}
+                  叠加落地竖线（虚线）
+                </span>
+              }
+            >
               <EChart height={340} option={multiLine(trends, landmarks, allDates)} />
             </Card>
 

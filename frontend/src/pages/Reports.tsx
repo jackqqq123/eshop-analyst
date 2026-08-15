@@ -273,6 +273,50 @@ function ReportBody({ detail }: { detail: ReportDetail }) {
         )}
       </Card>
 
+      {/* 体验指标（V2-M4 M5） */}
+      <Card title="体验指标" hint="好评率 / 退货率（双轨度量）">
+        {!d.experience_metrics ? (
+          <div className="py-8 text-center text-[12px] text-ink-3">该报告无体验指标</div>
+        ) : (
+          <div className="space-y-3">
+            <div className="bg-bg border border-border rounded p-3">
+              <div className="text-[11px] font-semibold text-ink-2 mb-1.5">好评率（评价类原声 4-5 星）</div>
+              {d.experience_metrics.rated_count === 0 ? (
+                <div className="text-[12px] text-ink-3">暂无评价数据</div>
+              ) : (
+                <>
+                  <div className="flex items-baseline gap-3">
+                    <span className="text-[24px] font-bold text-pos">
+                      {d.experience_metrics.good_review_rate != null ? `${d.experience_metrics.good_review_rate}%` : "-"}
+                    </span>
+                    <span className="text-[11px] text-ink-3">
+                      样本 {d.experience_metrics.rated_count} · 中评 {d.experience_metrics.mid_review_rate ?? "-"}% · 差评 {d.experience_metrics.bad_review_rate ?? "-"}%
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+            <div className="bg-bg border border-border rounded p-3">
+              <div className="text-[11px] font-semibold text-ink-2 mb-1.5">退货率（订单 refunded/total）</div>
+              {d.experience_metrics.order_total === 0 ? (
+                <div className="text-[12px] text-ink-3">暂无订单数据</div>
+              ) : (
+                <>
+                  <div className="flex items-baseline gap-3">
+                    <span className="text-[24px] font-bold text-neg">
+                      {d.experience_metrics.return_rate != null ? `${d.experience_metrics.return_rate}%` : "-"}
+                    </span>
+                    <span className="text-[11px] text-ink-3">
+                      {d.experience_metrics.refunded_count}/{d.experience_metrics.order_total} 单 · 含退款中 {d.experience_metrics.return_rate_with_pending ?? "-"}%
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </Card>
+
       {/* 闭环效果 */}
       <Card title="闭环效果" hint="各任务相对基线变化">
         <div className="flex flex-wrap gap-1.5 mb-3">

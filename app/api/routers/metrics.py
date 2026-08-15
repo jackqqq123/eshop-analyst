@@ -150,6 +150,8 @@ async def metrics_trend(
             s, e = None, ref
 
         points = await metric_daily_series(session, product_id, metric_type, topic_id, start=s, end=e)
+        # V2-M4 M5 演示数据标注：auto=真实数据自动计算；na=窗口内无数据
+        data_source = "auto" if any(p.get("value") is not None for p in points) else "na"
 
         # 落地线 landmarks：该产品有落地日配置的闭环任务
         sug_rows = (await session.execute(
@@ -179,6 +181,7 @@ async def metrics_trend(
             "product_id": product_id,
             "metric": metric_type,
             "window": {"key": window or "all", "start": s.isoformat() if s else None, "end": e.isoformat() if e else None},
+            "data_source": data_source,
             "points": points,
             "landmarks": landmarks,
         }

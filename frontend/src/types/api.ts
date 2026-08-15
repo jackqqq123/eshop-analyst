@@ -289,7 +289,9 @@ export interface ClosedLoopEffect {
   effect_window_days: number | null;
   effect_metric: string | null;
   effect_verdict: EffectVerdict | null;
-  metrics: { date: string; share_pct: number | null; delta: number | null }[];
+  // V2-M4 M5 数据来源标注
+  data_source?: "demo" | "auto";
+  metrics: { date: string; share_pct: number | null; delta: number | null; source?: string }[];
 }
 
 // ---------- V2-M3 F9 效果曲线 ----------
@@ -314,6 +316,7 @@ export interface MetricsTrend {
   product_id: string;
   metric: string;
   window: { key: string; start: string | null; end: string | null };
+  data_source?: "auto" | "na" | "demo";
   points: TrendPoint[];
   landmarks: TrendLandmark[];
 }
@@ -336,6 +339,19 @@ export interface ReportDetail {
     per_product: { product_id: string; product_title: string; count: number }[];
     top_topics: { name: string; category: string; voice_count: number; share_pct: number; sentiment_dist: Record<string, number> }[];
     suggestions: { title: string; priority: string; status: string; measures: string[] }[];
-    closed_loop: { status_counts: Record<string, number>; task_effects: { task_title: string; status: string; baseline_metric: object; delta: number | null }[] };
+    experience_metrics?: {
+      good_review_rate: number | null;
+      mid_review_rate: number | null;
+      bad_review_rate: number | null;
+      rated_count: number;
+      return_rate: number | null;
+      return_rate_with_pending: number | null;
+      order_total: number;
+      refunded_count: number;
+      pending_refund_count: number;
+      review_note?: string | null;
+      order_note?: string | null;
+    };
+    closed_loop: { status_counts: Record<string, number>; task_effects: { task_title: string; status: string; baseline_metric: object; delta: number | null; data_source?: string }[] };
   };
 }

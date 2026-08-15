@@ -117,3 +117,31 @@ Qdrant：`eshop_voice` collection 1101 点 / 512 维 cosine；`indexed_vectors_c
 ### 与 prd-spec.md 的交叉验证结论
 
 本核查（实现侧、只读实测）与 requirement-analyst 的 `docs/prd-spec.md`（结构化 PRD + 盲区盘点）在以下要点**完全一致**：模块实现程度（1-5 ✅、6 🟡）、数据基线（1101/451/6/26/8）、最低成果 A/B 达成、C 部分达成、4 个「必须」缺口（证据引用/量化目标/默认空报告/闭环错配）及 B5-B20 盲区。无矛盾发现；本报告额外补充了 3 点独立观察：distinct product_id=5（README 写 6 SKU）、Qdrant 1101 点未建索引（<1 万阈值全量扫描，功能正常）、report_snapshots 含 4 条测试产物会污染报告列表展示。
+
+---
+
+## V2-M4 验收标准对照（PRD §10，2026-08-15 抽查）
+
+> 对照 PRD v2.1 §10 验收标准（调整方案 7 项 + 12 条建议），标注 V2-M4 交付后达成项。核实方式：接口实测（8076）+ 前端构建（tsc）+ 查库。
+
+| # | 验收项 | 达成 | 证据 |
+|---|---|---|---|
+| 1 | 技术文档 `/api/docs/data-schema` 与 `/openapi.json` 可访问；前端技术文档页 | ✅ | V2-M1 F4 已实现；开放接口清单含 V2-M4 新增 `/api/decisions/action-list`、`/api/integrations/*`、`/api/product-settings`（FastAPI OpenAPI 自动纳入） |
+| 2 | 数据录入：类型切换/字段校验/批次可见/过程可视化/API 连接器配置 | ✅ | V2-M1 F3 已实现（`/data-entry`、`/dataflow`） |
+| 3 | 店铺/商品页自动生成 + 补充字段编辑 + 改进机会 | ✅ | V2-M2 F5 已实现；V2-M4 F2 叠加产品统计窗口到商品详情指标 |
+| 4 | 主题挖掘按店铺/产品/时间筛选 + localStorage | ✅ | V2-M2 F6/F7 已实现 |
+| 5 | 改进机会退货率维度（return_rate_score）+ 筛选 | ✅ | V2-M2 F7 已实现（migrate_v2_m2 回填） |
+| 6 | 改进跟踪：列表分页/搜索/模态框流转 + 流程视图 | ✅ | V2-M3 F8 已实现（`/improvement-tracking` 双视图） |
+| 7 | 效果曲线独立页签 + 产品筛选 + window + 措施落地线 + 判定 | ✅ | V2-M3 F9 已实现（`/effects`）；V2-M4 M5 补 data_source 标注（auto/na/demo 徽标） |
+| 12条建议-优先级 | 行动清单（综合优先级 + 依据展开 + 推 OA） | ✅ | **V2-M4 F11**：`/api/decisions/action-list` + `Decisions.tsx`（priority_basis 展开） |
+| 12条建议-OA | 建议/任务推送 OA + 对外 webhook 回调 | ✅ | **V2-M4 F12**：`/api/integrations/oa/push`（mock 回执兜底）+ `/webhook`（token 鉴权+幂等）+ push-logs + `Integrations.tsx` |
+| 12条建议-产品跨度 | 每产品统计时间跨度配置 | ✅ | **V2-M4 F2**：`product_settings` + `/api/product-settings` + `ProductSettings.tsx`；metrics/overview 与 products/{pid} 生效 |
+| 12条建议-七日环评 | 近 7 日评价/退货/声量趋势 + 措施线 + 判定 | ✅ | V2-M3 F9 效果曲线；V2-M4 M5 数据来源标注不误导为真实回测 |
+| 12条建议-订单 | 真实订单导入 + 退货率 8.9% 复现 | ✅ | V2-M1 F3 订单导入（280 行，退货率 8.93%） |
+| 报告体验指标 | 报告 data 含 好评率/退货率 块 | ✅ | **V2-M4 M5**：`aggregator.py` 增 `experience_metrics`（无数据「暂无」）+ Reports.tsx 渲染 |
+
+**V2-M4 新增验证点**：
+- `GET /api/decisions/action-list` 返回 8 条建议按 priority_score 排序（51.45→39.72，P0×1/P1×6/P2×1）。
+- `POST /api/integrations/oa/push`：配置 webhook_url 时 pushed=true + 写回 oa_ticket_no；未配置返回 MOCK 回执。
+- `POST /api/integrations/webhook`：错误 token→401；新 ticket→processed 并更新建议/任务状态+同步闭环；同 ticket 重复→duplicate。
+- `GET /api/metrics/overview?product_id=832406608200`（无 window）：window=自定义 [2026-07-02,2026-08-01]，voice_total 366→109、return_rate 12.12%→6.82%，证明 F2 窗口生效。

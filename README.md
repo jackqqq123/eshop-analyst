@@ -32,6 +32,34 @@ PostgreSQL 18(eshop 数仓) + Qdrant(原声向量) + bge-small-zh-v1.5(本地 Em
 cd frontend && pnpm dev   # http://127.0.0.1:5174（/api 代理到 8076）
 ```
 
+## V2 增量迁移与数据脚本（v2.0 起，按顺序幂等执行）
+
+V2 模块在 v1 数据链路上增量建表/加列，迁移均为幂等（可重复跑）：
+
+```bash
+# V2-M0 地基（v1.0 M1 B1-B5 修复：证据原声/量化目标等列）
+.venv/Scripts/python -m scripts.migrate_v2_m0
+# V2-M1 多店铺 + 订单/评价导入（stores/orders/import_templates + voices 店铺/评分列）
+.venv/Scripts/python -m scripts.migrate_v2_m1
+# V2-M2 商品页 + 度量（products 表 + voices.star_rating + opportunities 退货率/曝光/类型列并回填）
+.venv/Scripts/python -m scripts.migrate_v2_m2
+# V2-M3 改进跟踪 + 效果曲线（closed_loop_tasks 时效列 + metric_snapshots 快照表）
+.venv/Scripts/python -m scripts.migrate_v2_m3
+# V2-M4 决策闭环（suggestions priority_score/priority_basis/oa_ticket_no/pushed_at 列 + integrations_logs/product_settings 新表）
+.venv/Scripts/python -m scripts.migrate_v2_m4
+```
+
+数据脚本（幂等，可重复跑）：
+```bash
+# V2-M1 订单数据导入（淘宝订单 CSV → orders，退货率口径）
+.venv/Scripts/python -m scripts.import_order_data
+# V2-M2 商品自动生成（ensure_products 在 GET /api/products 时自动触发，也可手动跑）
+# V2-M4 建议优先级回填（对现有建议计算 priority_score/basis）
+.venv/Scripts/python -m scripts.run_priorities
+```
+
+V2 新增前端页面：数据录入 `/data-entry`、店铺管理 `/store-admin`、店铺页 `/stores/:id`、商品页 `/products/:id`、产品统计配置 `/product-settings`、优先级决策 `/decisions`、反馈对接 `/integrations`、技术文档 `/tech-docs`、数据处理流程 `/dataflow`、效果曲线 `/effects`（改进跟踪 `/improvement-tracking` 为列表+流程双视图）。
+
 ## 六大模块对应
 
 | 模块 | 实现 |

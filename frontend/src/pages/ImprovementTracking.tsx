@@ -626,6 +626,16 @@ function FlowView() {
                         )}
                         <div className="flex items-center gap-2 mt-2">
                           <span className="text-[11px] text-ink-3">{(t.metrics || []).length} 条效果记录</span>
+                          {t.data_source === "demo" && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-[#B45309] text-[10px]" title="demo 演示数据，非真实回测">
+                              demo
+                            </span>
+                          )}
+                          {t.data_source === "auto" && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-pos-soft text-[#16A34A] text-[10px]" title="真实数据自动回测">
+                              auto
+                            </span>
+                          )}
                           <button
                             onClick={() => navigate(`/effects?product_id=${encodeURIComponent(t.product_id || "")}&task_id=${t.task_id}`)}
                             className="ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-pos-soft text-[#16A34A] text-[11px] hover:bg-[#16A34A] hover:text-white"
