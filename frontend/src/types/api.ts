@@ -253,6 +253,20 @@ export interface PushLog {
   created_at: string | null;
 }
 
+// ---------- V2-M4 F2 产品统计时间跨度 ----------
+
+export interface ProductSetting {
+  id: number;
+  product_id: string;
+  product_title: string | null;
+  store_id: string | null;
+  stats_start_date: string | null;
+  stats_window_days: number | null;
+  use_custom_window: boolean;
+  notes: string | null;
+  updated_at: string | null;
+}
+
 export interface SuggestionPage {
   total: number;
   page: number;

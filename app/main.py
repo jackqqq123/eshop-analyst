@@ -18,6 +18,7 @@ from app.api.routers import (
     metrics,
     opportunities,
     orders,
+    product_settings,
     products,
     reports,
     stores,
@@ -61,6 +62,8 @@ def create_app() -> FastAPI:
     app.include_router(decisions.router)
     # V2-M4 F12 OA 对接 + 对外接口
     app.include_router(integrations.router)
+    # V2-M4 F2 产品统计时间跨度
+    app.include_router(product_settings.router)
 
     return app
 

@@ -125,6 +125,11 @@ export const api = {
   webhookTest: (body: any) =>
     req<any>("/integrations/test", { method: "POST", body: JSON.stringify(body) }),
   pushLogs: () => req<any>("/integrations/push-logs"),
+
+  // V2-M4 F2 产品统计时间跨度
+  productSettings: () => req<any>("/product-settings"),
+  saveProductSetting: (pid: string, body: any) =>
+    req<any>(`/product-settings/${encodeURIComponent(pid)}`, { method: "PUT", body: JSON.stringify(body) }),
 };
 
 export function exportUrl(id: number, format: "pptx" | "pdf") {

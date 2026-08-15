@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from app.clients.pg_client import eshop_pg_client_manager
 from app.models import ClosedLoopTaskORM, OrderORM, ProductORM, SuggestionORM, VoiceORM
 from app.services.effect import data_reference_for, metric_daily_series, task_topic_id
+from app.services.product_settings import resolve_product_window
 from app.services.window import data_reference_date, dt_end, dt_start, resolve_window
 
 router = APIRouter(prefix="/api", tags=["metrics"])
@@ -35,6 +36,13 @@ async def metrics_overview(
     async with eshop_pg_client_manager.session_factory() as session:
         ref = await data_reference_date(session)
         w = resolve_window(window, start, end, ref)
+        custom_window = False
+        # V2-M4 F2：未显式传 window 且该产品配置 use_custom_window 时，按 产品统计跨度 计算窗口
+        if not w and product_id:
+            pw = await resolve_product_window(session, product_id)
+            if pw:
+                w = pw
+                custom_window = True
 
         vwhere = []
         if store_id:
@@ -89,9 +97,10 @@ async def metrics_overview(
         return {
             "source": "real" if has_review else "na",
             "window": {
-                "key": window or "all",
+                "key": "custom" if custom_window else (window or "all"),
                 "start": (w[0].isoformat() if w else None),
                 "end": (w[1].isoformat() if w else None),
+                "custom_window": custom_window,
             },
             "review": review,
             "voice_total": voice_total,

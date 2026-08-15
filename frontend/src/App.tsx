@@ -15,6 +15,7 @@ import StorePage from "./pages/StorePage";
 import ProductPage from "./pages/ProductPage";
 import Decisions from "./pages/Decisions";
 import Integrations from "./pages/Integrations";
+import ProductSettings from "./pages/ProductSettings";
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/products/:pid" element={<ProductPage />} />
           <Route path="/decisions" element={<Decisions />} />
           <Route path="/integrations" element={<Integrations />} />
+          <Route path="/product-settings" element={<ProductSettings />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
       </main>

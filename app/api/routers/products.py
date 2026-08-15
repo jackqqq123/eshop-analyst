@@ -12,8 +12,10 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.clients.pg_client import eshop_pg_client_manager
-from app.models import OpportunityORM, ProductORM, SuggestionORM, TopicORM, VoiceORM
+from app.models import OpportunityORM, OrderORM, ProductORM, SuggestionORM, TopicORM, VoiceORM
 from app.services.product_auto import ensure_products
+from app.services.product_settings import resolve_product_window
+from app.services.window import dt_end, dt_start
 
 router = APIRouter(prefix="/api", tags=["products"])
 
@@ -78,26 +80,51 @@ async def list_products(
 
 @router.get("/products/{pid}")
 async def get_product(pid: str):
-    """商品详情聚合：基本信息 + 指标卡 + 该商品相关改进机会 + 相关建议"""
+    """商品详情聚合：基本信息 + 指标卡 + 该商品相关改进机会 + 相关建议
+
+    V2-M4 F2：未显式传 window 且该产品配置 use_custom_window 时，指标卡按
+    stats_start_date + stats_window_days 计算窗口（好评率/退货率/声量窗口内重算）。
+    """
     async with eshop_pg_client_manager.session_factory() as session:
         await ensure_products(session)
         await session.commit()
         p = await _get_product_or_404(session, pid)
 
-        # 指标卡：声量/投诉数（voices）
+        # V2-M4 F2：产品自定义统计窗口（覆盖全局默认）
+        pw = await resolve_product_window(session, pid)
+        vrange = []
+        orange = []
+        window_meta = None
+        if pw:
+            vrange = [VoiceORM.voice_date >= dt_start(pw[0]), VoiceORM.voice_date <= dt_end(pw[1])]
+            orange = [OrderORM.order_date >= pw[0], OrderORM.order_date <= pw[1]]
+            window_meta = {"key": "custom", "start": pw[0].isoformat(), "end": pw[1].isoformat()}
+
+        # 指标卡：声量/投诉数（voices，窗口内）
+        vwhere = [VoiceORM.product_id == pid, *vrange]
         vcount = (await session.execute(
-            select(func.count()).select_from(VoiceORM).where(VoiceORM.product_id == pid)
+            select(func.count()).select_from(VoiceORM).where(*vwhere)
         )).scalar() or 0
         ccount = (await session.execute(
-            select(func.count()).select_from(VoiceORM).where(
-                VoiceORM.product_id == pid, VoiceORM.is_complaint.is_(True)
-            )
+            select(func.count()).select_from(VoiceORM).where(*vwhere, VoiceORM.is_complaint.is_(True))
         )).scalar() or 0
         rated = (await session.execute(
-            select(func.count()).select_from(VoiceORM).where(
-                VoiceORM.product_id == pid, VoiceORM.star_rating.isnot(None)
-            )
+            select(func.count()).select_from(VoiceORM).where(*vwhere, VoiceORM.star_rating.isnot(None))
         )).scalar() or 0
+        good = (await session.execute(
+            select(func.count()).select_from(VoiceORM).where(*vwhere, VoiceORM.star_rating >= 4)
+        )).scalar() or 0
+        good_review_rate = round(good / rated * 100, 2) if rated else None
+
+        # 退货率（orders，窗口内）
+        owhere = [OrderORM.product_id == pid, *orange]
+        ototal = (await session.execute(
+            select(func.count()).select_from(OrderORM).where(*owhere)
+        )).scalar() or 0
+        refunded = (await session.execute(
+            select(func.count()).select_from(OrderORM).where(*owhere, OrderORM.refund_status == "refunded")
+        )).scalar() or 0
+        return_rate = round(refunded / ototal * 100, 2) if ototal else None
 
         # 该商品相关改进机会（含机会分/主题）
         opp_rows = (await session.execute(
@@ -151,9 +178,14 @@ async def get_product(pid: str):
             "voice_count": vcount,
             "complaint_count": ccount,
             "rated_count": rated,
-            "good_review_rate": p.good_review_rate,
-            "return_rate": p.return_rate,
+            "good_review_rate": good_review_rate,
+            "return_rate": return_rate,
             "review_source": "na" if rated == 0 else "real",
+            "window": window_meta,
+            "stats_window": {
+                "full_start": p.stats_start.isoformat() if p.stats_start else None,
+                "full_end": p.stats_end.isoformat() if p.stats_end else None,
+            },
         },
         "opportunities": opportunities,
         "suggestions": suggestions,
