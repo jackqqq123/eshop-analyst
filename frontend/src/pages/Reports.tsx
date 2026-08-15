@@ -38,7 +38,7 @@ function lastWeekRange(): { start: string; end: string } {
 }
 
 function defaultTitle(reportType: string, start: string): string {
-  return `小熊电器${REPORT_TYPE_LABEL[reportType] || "周报"} ${start}`;
+  return `客户原声分析${REPORT_TYPE_LABEL[reportType] || "周报"} ${start}`;
 }
 
 const DEFAULT_RANGE = lastWeekRange();
@@ -77,7 +77,7 @@ export default function Reports() {
   const changeType = (v: string) => {
     setReportType(v);
     // 标题仍为默认模板（未手动改）时，跟随类型更新，否则保留用户输入
-    setTitle((t) => (t.startsWith("小熊电器") ? defaultTitle(v, periodStart) : t));
+    setTitle((t) => (t.startsWith("客户原声分析") ? defaultTitle(v, periodStart) : t));
   };
 
   const handleGenerate = async () => {

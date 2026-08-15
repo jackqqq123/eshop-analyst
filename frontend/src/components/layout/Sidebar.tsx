@@ -38,10 +38,16 @@ export default function Sidebar() {
     <aside className="w-[220px] shrink-0 bg-card border-r border-border h-screen sticky top-0 flex flex-col">
       <div className="px-4 py-4 border-b border-border">
         <div className="flex items-center gap-2 font-bold text-[15px]">
-          <span className="w-6 h-6 bg-primary text-white rounded flex items-center justify-center text-[13px]">🐻</span>
-          小熊电器
+          <span className="w-6 h-6 bg-primary text-white rounded flex items-center justify-center">
+            {/* LOGO：客户原声 → 声波汇聚 → 洞察 */}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-label="客户原声分析平台 LOGO">
+              <path d="M4 12h2.5l2-4 3 8 2.5-5.5L15 14h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="19.5" cy="9" r="1.5" fill="currentColor" />
+            </svg>
+          </span>
+          客户原声分析平台
         </div>
-        <div className="text-[11px] text-ink-3 mt-1">客户原声洞察平台</div>
+        <div className="text-[11px] text-ink-3 mt-1">从原声到决策</div>
       </div>
       <nav className="flex-1 p-2 overflow-y-auto">
         {NAV.map((g) => (
