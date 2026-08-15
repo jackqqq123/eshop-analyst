@@ -2,9 +2,12 @@
 
 from app.models.base import Base
 from app.models.closed_loop import ClosedLoopTaskORM, TaskMetricORM
+from app.models.import_template import ImportTemplateORM
 from app.models.opportunity import OpportunityORM
+from app.models.order import OrderORM
 from app.models.report import ReportSnapshotORM
 from app.models.source import SourceORM
+from app.models.store import StoreAliasORM, StoreMemberORM, StoreORM
 from app.models.suggestion import SuggestionORM
 from app.models.topic import TopicMembershipORM, TopicORM
 from app.models.voice import VoiceORM
@@ -20,4 +23,9 @@ __all__ = [
     "ClosedLoopTaskORM",
     "TaskMetricORM",
     "ReportSnapshotORM",
+    "StoreORM",
+    "StoreMemberORM",
+    "StoreAliasORM",
+    "OrderORM",
+    "ImportTemplateORM",
 ]

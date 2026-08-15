@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.clients.pg_client import eshop_pg_client_manager
 from app.models import ClosedLoopTaskORM, SuggestionORM, TaskMetricORM
+from app.services.store_scope import store_topic_ids
 
 router = APIRouter(prefix="/api", tags=["closed_loop"])
 
@@ -54,11 +55,21 @@ class MetricIn(BaseModel):
 
 
 @router.get("/closed-loop/tasks")
-async def list_tasks(status: str | None = None):
+async def list_tasks(status: str | None = None, store_id: str | None = None):
     async with eshop_pg_client_manager.session_factory() as session:
         stmt = select(ClosedLoopTaskORM).order_by(ClosedLoopTaskORM.id)
         if status:
             stmt = stmt.where(ClosedLoopTaskORM.status == status)
+        if store_id:
+            ids = await store_topic_ids(session, store_id)
+            if not ids:
+                return []
+            sug_ids = (await session.execute(
+                select(SuggestionORM.id).where(SuggestionORM.topic_id.in_(ids))
+            )).scalars().all()
+            if not sug_ids:
+                return []
+            stmt = stmt.where(ClosedLoopTaskORM.suggestion_id.in_(sug_ids))
         rows = (await session.execute(stmt)).scalars().all()
     return [_task_dict(t) for t in rows]
 
@@ -121,10 +132,21 @@ async def add_metric(tid: int, body: MetricIn):
 
 
 @router.get("/closed-loop/effects")
-async def effects():
+async def effects(store_id: str | None = None):
     """各任务对应主题 share 变化序列（前端画效果曲线）"""
     async with eshop_pg_client_manager.session_factory() as session:
-        tasks = (await session.execute(select(ClosedLoopTaskORM))).scalars().all()
+        stmt = select(ClosedLoopTaskORM)
+        if store_id:
+            ids = await store_topic_ids(session, store_id)
+            if not ids:
+                return []
+            sug_ids = (await session.execute(
+                select(SuggestionORM.id).where(SuggestionORM.topic_id.in_(ids))
+            )).scalars().all()
+            if not sug_ids:
+                return []
+            stmt = stmt.where(ClosedLoopTaskORM.suggestion_id.in_(sug_ids))
+        tasks = (await session.execute(stmt)).scalars().all()
         result = []
         for t in tasks:
             metrics = (await session.execute(

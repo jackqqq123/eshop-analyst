@@ -1,11 +1,14 @@
 """topics 路由：主题列表 / 详情 / 编辑 / 确认"""
 
+from typing import Optional
+
 from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy import select
 
 from app.clients.pg_client import eshop_pg_client_manager
 from app.models import TopicMembershipORM, TopicORM, VoiceORM
+from app.services.store_scope import store_topic_ids
 
 router = APIRouter(prefix="/api", tags=["topics"])
 
@@ -38,10 +41,16 @@ class TopicEditIn(BaseModel):
 
 
 @router.get("/topics")
-async def list_topics():
+async def list_topics(store_id: Optional[str] = None):
     async with eshop_pg_client_manager.session_factory() as session:
+        stmt = select(TopicORM)
+        if store_id:
+            ids = await store_topic_ids(session, store_id)
+            if not ids:
+                return []
+            stmt = stmt.where(TopicORM.id.in_(ids))
         rows = (await session.execute(
-            select(TopicORM).order_by(TopicORM.voice_count.desc())
+            stmt.order_by(TopicORM.voice_count.desc())
         )).scalars().all()
     return [_to_dict(t) for t in rows]
 

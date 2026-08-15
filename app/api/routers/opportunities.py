@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from app.clients.pg_client import eshop_pg_client_manager
 from app.models import OpportunityORM, TopicORM
+from app.services.store_scope import store_topic_ids
 
 router = APIRouter(prefix="/api", tags=["opportunities"])
 
@@ -34,12 +35,18 @@ def _to_dict(o, topic_name=None):
 @router.get("/opportunities")
 async def list_opportunities(
     product_id: Optional[str] = None,
+    store_id: Optional[str] = None,
     limit: int = Query(50, ge=1, le=200),
 ):
     async with eshop_pg_client_manager.session_factory() as session:
         stmt = select(OpportunityORM).order_by(OpportunityORM.opportunity_score.desc()).limit(limit)
         if product_id:
             stmt = stmt.where(OpportunityORM.product_id == product_id)
+        if store_id:
+            ids = await store_topic_ids(session, store_id)
+            if not ids:
+                return []
+            stmt = stmt.where(OpportunityORM.topic_id.in_(ids))
         rows = (await session.execute(stmt)).scalars().all()
         topic_ids = {o.topic_id for o in rows if o.topic_id}
         topics = {t.id: t for t in (await session.execute(

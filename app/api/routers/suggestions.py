@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.clients.pg_client import eshop_pg_client_manager
 from app.models import SuggestionORM
+from app.services.store_scope import store_topic_ids
 
 router = APIRouter(prefix="/api", tags=["suggestions"])
 
@@ -49,13 +50,22 @@ class SuggestionEditIn(BaseModel):
 
 
 @router.get("/suggestions")
-async def list_suggestions(status: Optional[str] = None, priority: Optional[str] = None):
+async def list_suggestions(
+    status: Optional[str] = None,
+    priority: Optional[str] = None,
+    store_id: Optional[str] = None,
+):
     async with eshop_pg_client_manager.session_factory() as session:
         stmt = select(SuggestionORM).order_by(SuggestionORM.id)
         if status:
             stmt = stmt.where(SuggestionORM.status == status)
         if priority:
             stmt = stmt.where(SuggestionORM.priority == priority)
+        if store_id:
+            ids = await store_topic_ids(session, store_id)
+            if not ids:
+                return []
+            stmt = stmt.where(SuggestionORM.topic_id.in_(ids))
         rows = (await session.execute(stmt)).scalars().all()
     return [_to_dict(o) for o in rows]
 

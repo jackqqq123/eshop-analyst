@@ -38,6 +38,8 @@ class VoiceORM(Base):
     content_clean: Mapped[str | None] = mapped_column(Text, comment="清洗后关键句拼接")
     sentences: Mapped[list | None] = mapped_column(JSON, comment="切句 [{'i','text','is_issue'}]")
     shop_name: Mapped[str | None] = mapped_column(String(128))
+    store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属（V2-M1 F1，经 store_aliases 归并）")
+    order_no: Mapped[str | None] = mapped_column(String(64), comment="订单号/退货单号（M2 调整二关联）")
     product_id: Mapped[str | None] = mapped_column(String(64), comment="商品id")
     product_title: Mapped[str | None] = mapped_column(String(512), comment="商品标题")
     product_url: Mapped[str | None] = mapped_column(String(512))
