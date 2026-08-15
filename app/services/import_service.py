@@ -92,6 +92,7 @@ COMMENT_TEMPLATES = {
             "商品标题": "product_title",
             "商品链接": "product_url",
             "原声id": "external_id",
+            "评分": "star_rating",
         },
     },
     "comment_qianniu": {
@@ -108,6 +109,7 @@ COMMENT_TEMPLATES = {
             "评价id": "external_id",
             "订单号": "order_no",
             "店铺名称": "shop_name",
+            "评分": "star_rating",
         },
     },
     "comment_jd": {
@@ -124,6 +126,7 @@ COMMENT_TEMPLATES = {
             "评价id": "external_id",
             "订单号": "order_no",
             "店铺名称": "shop_name",
+            "评分": "star_rating",
         },
     },
 }
@@ -150,6 +153,17 @@ def parse_order_date(s: str | None):
         except ValueError:
             continue
     return None
+
+
+def parse_star_rating(s: str | None) -> int | None:
+    """解析评价星级 1-5（V2-M2 F6）；无法解析/越界返回 None（咨询/问大家等非评价类保持 NULL）"""
+    if s is None:
+        return None
+    try:
+        v = int(float(str(s).strip()))
+    except (ValueError, TypeError):
+        return None
+    return v if 1 <= v <= 5 else None
 
 
 def read_table(file_bytes: bytes, filename: str) -> pd.DataFrame:
@@ -381,6 +395,7 @@ async def import_comments(session, df: pd.DataFrame, batch_id: str, source_key: 
             "is_complaint": emotion_final == "negative",
             "voice_type": rec.get("voice_type") or voice_type_default,
             "voice_date": voice_date,
+            "star_rating": parse_star_rating(rec.get("star_rating")),
             "content": content,
             "content_clean": cl.content_clean,
             "sentences": cl.sentences,

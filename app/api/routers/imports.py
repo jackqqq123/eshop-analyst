@@ -89,24 +89,32 @@ class ConnectorIn(BaseModel):
 # ---------- 模板 ----------
 
 async def ensure_preset_templates(session) -> None:
-    """预置模板落库（幂等）"""
-    existing = set((await session.execute(select(ImportTemplateORM.template_key))).scalars().all())
+    """预置模板落库（幂等）；已存在的预置模板若 column_map 与代码定义不同则更新（V2-M2 F6 评分列）"""
+    existing = {
+        t.template_key: t
+        for t in (await session.execute(select(ImportTemplateORM))).scalars().all()
+    }
     added = 0
+    updated = 0
     for t in PRESET_TEMPLATES:
-        if t["template_key"] in existing:
+        cur = existing.get(t["template_key"])
+        if cur is None:
+            session.add(ImportTemplateORM(
+                template_key=t["template_key"],
+                platform=t.get("platform"),
+                content_type=t.get("content_type"),
+                name=t.get("name"),
+                column_map=t["column_map"],
+                channel_default=t.get("channel_default"),
+                voice_type_default=t.get("voice_type_default"),
+                is_preset=True,
+            ))
+            added += 1
             continue
-        session.add(ImportTemplateORM(
-            template_key=t["template_key"],
-            platform=t.get("platform"),
-            content_type=t.get("content_type"),
-            name=t.get("name"),
-            column_map=t["column_map"],
-            channel_default=t.get("channel_default"),
-            voice_type_default=t.get("voice_type_default"),
-            is_preset=True,
-        ))
-        added += 1
-    if added:
+        if cur.is_preset and (cur.column_map or {}) != t["column_map"]:
+            cur.column_map = t["column_map"]
+            updated += 1
+    if added or updated:
         await session.flush()
 
 

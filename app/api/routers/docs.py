@@ -20,6 +20,8 @@ ENUM_NOTES = {
     "orders.refund_status": ["none(未退款)", "pending(退款中)", "refunded(退款成功)"],
     "voices.emotion_final": ["negative", "neutral", "positive"],
     "voices.voice_type": ["咨询", "问大家", "评价"],
+    "voices.star_rating": ["1-5（评价类原声评分，咨询/问大家为 NULL）"],
+    "products.specs": ["补充字段 JSON（规格/定位等人工编辑）"],
     "topics.status": ["pending", "confirmed", "manual"],
     "opportunities.status": ["pending", "confirmed"],
     "suggestions.status": ["draft", "reviewed", "approved", "implemented", "closed"],
