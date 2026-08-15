@@ -54,6 +54,9 @@ export default function Overview() {
       ? ((data.closed_loop_done / data.closed_loop_total) * 100).toFixed(1)
       : "0.0";
 
+  // 评价类维度（好评率/中评率/差评率）是否有数据；无数据时整卡隐藏，只留退货率
+  const hasReview = metrics?.review.good_rate != null;
+
   return (
     <div>
       <Topbar title="客户原声概览" subtitle="跨渠道客户反馈声量 / 投诉 / 主题分布一览" />
@@ -72,25 +75,29 @@ export default function Overview() {
         />
       </div>
 
-      {/* V2-M2 F6 体验度量 KPI */}
-      <div className="grid grid-cols-5 gap-3 px-6 pt-3">
-        <KpiCard
-          label="好评率"
-          value={metrics && metrics.review.good_rate != null ? `${metrics.review.good_rate}%` : "暂无评价数据"}
-          sub={metrics?.source === "na" ? "未导入评价评分" : `评价 ${metrics?.review.rated_count ?? 0} 条`}
-          tone={metrics?.review.good_rate != null ? "pos" : "default"}
-        />
-        <KpiCard
-          label="中评率"
-          value={metrics && metrics.review.mid_rate != null ? `${metrics.review.mid_rate}%` : "-"}
-          sub="3 星"
-        />
-        <KpiCard
-          label="差评率"
-          value={metrics && metrics.review.bad_rate != null ? `${metrics.review.bad_rate}%` : "-"}
-          sub="1-2 星"
-          tone="neg"
-        />
+      {/* V2-M2 F6 体验度量 KPI（评价维度无数据时隐藏，仅保留退货率） */}
+      <div className={`grid ${hasReview ? "grid-cols-5" : "grid-cols-2"} gap-3 px-6 pt-3`}>
+        {hasReview && (
+          <>
+            <KpiCard
+              label="好评率"
+              value={metrics && metrics.review.good_rate != null ? `${metrics.review.good_rate}%` : "暂无评价数据"}
+              sub={metrics?.source === "na" ? "未导入评价评分" : `评价 ${metrics?.review.rated_count ?? 0} 条`}
+              tone={metrics?.review.good_rate != null ? "pos" : "default"}
+            />
+            <KpiCard
+              label="中评率"
+              value={metrics && metrics.review.mid_rate != null ? `${metrics.review.mid_rate}%` : "-"}
+              sub="3 星"
+            />
+            <KpiCard
+              label="差评率"
+              value={metrics && metrics.review.bad_rate != null ? `${metrics.review.bad_rate}%` : "-"}
+              sub="1-2 星"
+              tone="neg"
+            />
+          </>
+        )}
         <KpiCard
           label="退货率"
           value={metrics?.return_rate != null ? `${metrics.return_rate}%` : "-"}
