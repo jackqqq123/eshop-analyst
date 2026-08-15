@@ -8,6 +8,7 @@ import { Card, KpiCard } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import EChart from "../components/charts/EChart";
 import Topbar from "../components/layout/Topbar";
+import { useStoreId } from "../lib/storeFilter";
 import { COLORS, CATEGORY, SENTIMENT, normalizeSentiment, dayLabel } from "../lib/chartColors";
 
 interface TopItem {
@@ -23,11 +24,12 @@ export default function Overview() {
   const [top, setTop] = useState<TopItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const storeId = useStoreId();
 
   useEffect(() => {
     (async () => {
       try {
-        const [ov, t10] = await Promise.all([api.overview(), api.top10()]);
+        const [ov, t10] = await Promise.all([api.overview(storeId), api.top10(storeId)]);
         setData(ov as OverviewData);
         setTop((t10.top as TopItem[]) || []);
       } catch (e) {
@@ -36,7 +38,7 @@ export default function Overview() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [storeId]);
 
   if (loading) return <AsyncState msg="加载中…" />;
   if (error || !data) return <AsyncState msg={error || "暂无数据"} error />;

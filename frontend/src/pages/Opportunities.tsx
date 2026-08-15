@@ -8,6 +8,7 @@ import { Card, PriorityTag } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import EChart from "../components/charts/EChart";
 import Topbar from "../components/layout/Topbar";
+import { useStoreId } from "../lib/storeFilter";
 import { COLORS, solvColor } from "../lib/chartColors";
 
 function priorityOf(rank: number | null | undefined): "P0" | "P1" | "P2" {
@@ -21,11 +22,12 @@ export default function Opportunities() {
   const [rows, setRows] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const storeId = useStoreId();
 
   useEffect(() => {
     (async () => {
       try {
-        const list = await api.opportunities();
+        const list = await api.opportunities(storeId);
         setRows(list as Opportunity[]);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -33,7 +35,7 @@ export default function Opportunities() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [storeId]);
 
   if (loading) return <AsyncState msg="加载中…" />;
   if (error) return <AsyncState msg={error} error />;

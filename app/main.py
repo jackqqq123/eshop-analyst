@@ -12,6 +12,7 @@ from app.api.routers import (
     meta,
     opportunities,
     reports,
+    stores,
     suggestions,
     topics,
     voices,
@@ -36,6 +37,8 @@ def create_app() -> FastAPI:
     app.include_router(closed_loop.router)
     app.include_router(reports.router)
     app.include_router(dashboard.router)
+    # V2-M1 F1 多店铺管理
+    app.include_router(stores.router)
 
     return app
 

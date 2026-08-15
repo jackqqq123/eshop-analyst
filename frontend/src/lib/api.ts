@@ -1,6 +1,13 @@
-/** API 客户端：fetch 封装 */
+/** API 客户端：fetch 封装（含 V2-M1 店铺/导入/数据流/文档接口） */
 
 const BASE = "/api";
+
+function qs(params: Record<string, string | undefined>) {
+  const parts = Object.entries(params)
+    .filter(([, v]) => v !== undefined && v !== null && v !== "")
+    .map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`);
+  return parts.length ? `?${parts.join("&")}` : "";
+}
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -13,20 +20,26 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => req<any>("/health"),
-  overview: () => req<any>("/dashboard/overview"),
-  top10: () => req<any>("/dashboard/top10"),
-  topics: () => req<any>("/topics"),
+  overview: (storeId?: string) =>
+    req<any>(`/dashboard/overview${qs({ store_id: storeId })}`),
+  top10: (storeId?: string) =>
+    req<any>(`/dashboard/top10${qs({ store_id: storeId })}`),
+  topics: (storeId?: string) =>
+    req<any>(`/topics${qs({ store_id: storeId })}`),
   topic: (id: number) => req<any>(`/topics/${id}`),
   topicVoices: (id: number) => req<any>(`/topics/${id}/voices`),
-  opportunities: (productId?: string) =>
-    req<any>(`/opportunities${productId ? `?product_id=${productId}` : ""}`),
-  suggestions: () => req<any>("/suggestions"),
+  opportunities: (storeId?: string, productId?: string) =>
+    req<any>(`/opportunities${qs({ store_id: storeId, product_id: productId })}`),
+  suggestions: (storeId?: string) =>
+    req<any>(`/suggestions${qs({ store_id: storeId })}`),
   updateSuggestion: (id: number, body: any) =>
     req<any>(`/suggestions/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   confirmSuggestion: (id: number) =>
     req<any>(`/suggestions/${id}/confirm`, { method: "POST" }),
-  closedLoopTasks: () => req<any>("/closed-loop/tasks"),
-  closedLoopEffects: () => req<any>("/closed-loop/effects"),
+  closedLoopTasks: (storeId?: string) =>
+    req<any>(`/closed-loop/tasks${qs({ store_id: storeId })}`),
+  closedLoopEffects: (storeId?: string) =>
+    req<any>(`/closed-loop/effects${qs({ store_id: storeId })}`),
   createTask: (body: any) =>
     req<any>("/closed-loop/tasks", { method: "POST", body: JSON.stringify(body) }),
   updateTask: (id: number, body: any) =>
@@ -38,6 +51,39 @@ export const api = {
   getSettings: () => req<any>("/settings/llm"),
   saveSettings: (body: any) =>
     req<any>("/settings/llm", { method: "PUT", body: JSON.stringify(body) }),
+
+  // V2-M1 店铺
+  stores: () => req<any>("/stores"),
+  currentStores: () => req<any>("/stores/current"),
+  createStore: (body: any) =>
+    req<any>("/stores", { method: "POST", body: JSON.stringify(body) }),
+  updateStore: (id: number, body: any) =>
+    req<any>(`/stores/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteStore: (id: number) =>
+    req<any>(`/stores/${id}`, { method: "DELETE" }),
+  storeDetail: (id: number) => req<any>(`/stores/${id}`),
+  confirmAlias: (sid: number, aid: number, body: any) =>
+    req<any>(`/stores/${sid}/aliases/${aid}`, { method: "PATCH", body: JSON.stringify(body) }),
+  deleteAlias: (sid: number, aid: number) =>
+    req<any>(`/stores/${sid}/aliases/${aid}`, { method: "DELETE" }),
+  members: (sid: number) => req<any>(`/stores/${sid}/members`),
+  addMember: (sid: number, body: any) =>
+    req<any>(`/stores/${sid}/members`, { method: "POST", body: JSON.stringify(body) }),
+  removeMember: (sid: number, mid: number) =>
+    req<any>(`/stores/${sid}/members/${mid}`, { method: "DELETE" }),
+
+  // V2-M1 数据导入
+  importsTemplates: () => req<any>("/imports/templates"),
+  importsBatches: () => req<any>("/imports/batches"),
+  connectors: () => req<any>("/imports/connectors"),
+  connector: (id: string) => req<any>(`/imports/connectors/${id}`),
+  dataflow: () => req<any>("/dataflow"),
+  orderStats: (params?: Record<string, string>) =>
+    req<any>(`/orders/stats${qs(params || {})}`),
+
+  // V2-M1 技术文档
+  dataSchema: () => req<any>("/docs/data-schema"),
+  openapiDoc: () => req<any>("/docs/openapi.json"),
 };
 
 export function exportUrl(id: number, format: "pptx" | "pdf") {

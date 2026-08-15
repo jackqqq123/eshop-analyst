@@ -7,6 +7,7 @@ import type { Topic } from "../types/api";
 import { Card, Badge } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import Topbar from "../components/layout/Topbar";
+import { useStoreId } from "../lib/storeFilter";
 import { COLORS, SENTIMENT, normalizeSentiment } from "../lib/chartColors";
 
 const CATEGORY_TONE: Record<string, "blue" | "red" | "green" | "amber" | "gray"> = {
@@ -22,11 +23,12 @@ export default function Topics() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const storeId = useStoreId();
 
   useEffect(() => {
     (async () => {
       try {
-        const rows = await api.topics();
+        const rows = await api.topics(storeId);
         setTopics(rows as Topic[]);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -34,7 +36,7 @@ export default function Topics() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [storeId]);
 
   if (loading) return <AsyncState msg="加载中…" />;
   if (error) return <AsyncState msg={error} error />;

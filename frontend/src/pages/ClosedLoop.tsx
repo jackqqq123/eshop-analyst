@@ -9,6 +9,7 @@ import { Card, StatusTag } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import EChart from "../components/charts/EChart";
 import Topbar from "../components/layout/Topbar";
+import { useStoreId } from "../lib/storeFilter";
 import { COLORS, dayLabel } from "../lib/chartColors";
 
 const COLS = [
@@ -24,11 +25,12 @@ export default function ClosedLoop() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [movingId, setMovingId] = useState<number | null>(null);
+  const storeId = useStoreId();
 
   const load = async () => {
     setLoading(true);
     try {
-      const rows = await api.closedLoopEffects();
+      const rows = await api.closedLoopEffects(storeId);
       setEffects(rows as ClosedLoopEffect[]);
       setError(null);
     } catch (e) {
@@ -40,7 +42,7 @@ export default function ClosedLoop() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [storeId]);
 
   const withMetrics = useMemo(() => effects.filter((e) => (e.metrics || []).length > 0), [effects]);
   const [selectedId, setSelectedId] = useState<number | null>(null);

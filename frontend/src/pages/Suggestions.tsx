@@ -7,17 +7,19 @@ import type { Suggestion } from "../types/api";
 import { Badge, PriorityTag, StatusTag } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import Topbar from "../components/layout/Topbar";
+import { useStoreId } from "../lib/storeFilter";
 
 export default function Suggestions() {
   const [rows, setRows] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Suggestion | null>(null);
+  const storeId = useStoreId();
 
   const load = async () => {
     setLoading(true);
     try {
-      const list = await api.suggestions();
+      const list = await api.suggestions(storeId);
       setRows(list as Suggestion[]);
       setError(null);
     } catch (e) {
@@ -29,7 +31,7 @@ export default function Suggestions() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [storeId]);
 
   const handleConfirm = async (s: Suggestion) => {
     try {
