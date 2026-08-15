@@ -1,7 +1,7 @@
 """模型汇总导入，供 create_all / 依赖使用"""
 
 from app.models.base import Base
-from app.models.closed_loop import ClosedLoopTaskORM, TaskMetricORM
+from app.models.closed_loop import ClosedLoopTaskORM, MetricSnapshotORM, TaskMetricORM
 from app.models.import_template import ImportTemplateORM
 from app.models.opportunity import OpportunityORM
 from app.models.order import OrderORM
@@ -23,6 +23,7 @@ __all__ = [
     "SuggestionORM",
     "ClosedLoopTaskORM",
     "TaskMetricORM",
+    "MetricSnapshotORM",
     "ReportSnapshotORM",
     "StoreORM",
     "StoreMemberORM",

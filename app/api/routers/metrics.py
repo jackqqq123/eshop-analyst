@@ -1,22 +1,27 @@
-"""metrics 路由：体验度量（V2-M2 F6）
+"""metrics 路由：体验度量（V2-M2 F6 / V2-M3 F9）
 
 - GET /api/metrics/overview：好评率/中评率/差评率/退货率/投诉率，按 店铺×产品×时间窗 聚合
   - 好评率：评价类原声（voices.star_rating 1-5），4-5 星=好评 / 3=中评 / 1-2=差评
   - 无评分数据时返回 source=na + 空率（前端显示「暂无评价数据」，不编造）
   - 退货率：orders refunded/total（含退款中口径）
   - 时间窗 window=1m|7d|custom（custom 需 start/end，参考点为库内最新原声日期）
+- GET /api/metrics/trend：产品指标日时序 + 措施落地时间线（闭环任务竖线） + 观察窗判定
 """
 
 from typing import Optional
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 
 from app.clients.pg_client import eshop_pg_client_manager
-from app.models import OrderORM, VoiceORM
+from app.models import ClosedLoopTaskORM, OrderORM, ProductORM, SuggestionORM, VoiceORM
+from app.services.effect import data_reference_for, metric_daily_series, task_topic_id
 from app.services.window import data_reference_date, dt_end, dt_start, resolve_window
 
 router = APIRouter(prefix="/api", tags=["metrics"])
+
+TREND_METRICS = ["good_review_rate", "mid_review_rate", "bad_review_rate", "return_rate", "complaint_rate", "topic_share"]
 
 
 @router.get("/metrics/overview")
@@ -97,4 +102,74 @@ async def metrics_overview(
             "pending_refund_count": pending,
             "return_rate": round(refunded / order_total * 100, 2) if order_total else None,
             "return_rate_with_pending": round((refunded + pending) / order_total * 100, 2) if order_total else None,
+        }
+
+
+@router.get("/metrics/trend")
+async def metrics_trend(
+    product_id: Optional[str] = None,
+    window: Optional[str] = Query(None, pattern="^(1m|7d|custom)$"),
+    start: Optional[str] = None,
+    end: Optional[str] = None,
+    metric_type: Optional[str] = Query("complaint_rate", pattern="^(good_review_rate|mid_review_rate|bad_review_rate|return_rate|complaint_rate|topic_share)$"),
+    topic_id: Optional[int] = None,
+):
+    """产品指标日时序曲线（F9 效果曲线）
+
+    - 时序：按天聚合指标值（好评率/中评率/差评率/退货率/投诉占比/主题占比）
+    - 落地线 landmarks：该产品有 measure_landed_date 的闭环任务（落地日竖线 + 观察窗/判定）
+    - 无产品时不计算指标（需产品维度）
+    """
+    async with eshop_pg_client_manager.session_factory() as session:
+        if not product_id:
+            return {"product_id": None, "metric": metric_type, "points": [], "landmarks": []}
+
+        ref = await data_reference_for(session, metric_type)
+        if window == "custom" and start and end:
+            try:
+                s = date.fromisoformat(start)
+                e = date.fromisoformat(end)
+            except ValueError:
+                return {"detail": "start/end 需为 YYYY-MM-DD"}
+            if e < s:
+                s, e = e, s
+        elif window == "7d":
+            s, e = ref - timedelta(days=7), ref
+        elif window == "1m":
+            s, e = ref - timedelta(days=30), ref
+        else:
+            s, e = None, ref
+
+        points = await metric_daily_series(session, product_id, metric_type, topic_id, start=s, end=e)
+
+        # 落地线 landmarks：该产品有落地日配置的闭环任务
+        sug_rows = (await session.execute(
+            select(SuggestionORM).where(SuggestionORM.product_id == product_id)
+        )).scalars().all()
+        sug_ids = [r.id for r in sug_rows]
+        landmarks = []
+        if sug_ids:
+            tasks = (await session.execute(
+                select(ClosedLoopTaskORM).where(
+                    ClosedLoopTaskORM.suggestion_id.in_(sug_ids),
+                    ClosedLoopTaskORM.measure_landed_date.isnot(None),
+                )
+            )).scalars().all()
+            for t in tasks:
+                landmarks.append({
+                    "task_id": t.id,
+                    "task_title": t.task_title,
+                    "date": t.measure_landed_date.isoformat(),
+                    "effect_metric": t.effect_metric,
+                    "effect_window_days": t.effect_window_days,
+                    "effect_verdict": t.effect_verdict,
+                    "baseline": (t.baseline_metric or {}).get("baseline"),
+                })
+
+        return {
+            "product_id": product_id,
+            "metric": metric_type,
+            "window": {"key": window or "all", "start": s.isoformat() if s else None, "end": e.isoformat() if e else None},
+            "points": points,
+            "landmarks": landmarks,
         }
