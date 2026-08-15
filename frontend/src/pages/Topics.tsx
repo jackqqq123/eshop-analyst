@@ -1,4 +1,4 @@
-/** 主题挖掘页：主题卡网格 + 筛选（店铺/产品/时间维度，localStorage）+ 商品分布跳转商品页（V2-M2 F7） */
+/** 问题挖掘页：聚类问题卡网格 + 筛选（店铺/产品/时间维度，localStorage）+ 商品分布跳转商品页（V2-M2 F7） */
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -80,7 +80,7 @@ export default function Topics() {
 
   return (
     <div>
-      <Topbar title="主题挖掘" subtitle="聚类主题：声量占比 / 情感构成 / 关键词" />
+      <Topbar title="问题挖掘" subtitle="聚类问题：声量占比 / 情感构成 / 关键词" />
 
       <FilterBar
         storeId={storeId}

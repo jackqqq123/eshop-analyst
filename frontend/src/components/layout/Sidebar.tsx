@@ -9,7 +9,7 @@ const NAV = [
     group: "分析",
     items: [
       { to: "/overview", label: "概览", icon: LayoutDashboard },
-      { to: "/topics", label: "主题挖掘", icon: Search },
+      { to: "/topics", label: "问题挖掘", icon: Search },
       { to: "/opportunities", label: "改进机会", icon: Target },
       { to: "/improvement-tracking", label: "改进跟踪", icon: FileText },
       { to: "/effects", label: "效果曲线", icon: TrendingUp },
