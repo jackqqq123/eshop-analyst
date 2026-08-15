@@ -23,6 +23,8 @@ def _to_dict(o):
         "root_cause_hypothesis": o.root_cause_hypothesis,
         "measures": o.measures or [],
         "expected_benefit": o.expected_benefit,
+        "evidence_voice_ids": o.evidence_voice_ids or [],
+        "evidence_texts": o.evidence_texts or [],
         "involved_departments": o.involved_departments or [],
         "priority": o.priority,
         "status": o.status,
@@ -38,6 +40,8 @@ class SuggestionEditIn(BaseModel):
     root_cause_hypothesis: str | None = None
     measures: list[str] | None = None
     expected_benefit: str | None = None
+    evidence_voice_ids: list | None = None
+    evidence_texts: list | None = None
     involved_departments: list[str] | None = None
     priority: str | None = None
 
