@@ -10,6 +10,7 @@ from app.api.routers import (
     closed_loop,
     dashboard,
     dataflow,
+    docs,
     imports,
     meta,
     opportunities,
@@ -46,6 +47,8 @@ def create_app() -> FastAPI:
     app.include_router(imports.router)
     app.include_router(orders.router)
     app.include_router(dataflow.router)
+    # V2-M1 F4 技术文档
+    app.include_router(docs.router)
 
     return app
 
