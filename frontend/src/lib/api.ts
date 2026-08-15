@@ -80,6 +80,11 @@ export const api = {
   dataflow: () => req<any>("/dataflow"),
   orderStats: (params?: Record<string, string>) =>
     req<any>(`/orders/stats${qs(params || {})}`),
+  uploadImport: (formData: FormData) =>
+    fetch(`${BASE}/imports`, { method: "POST", body: formData }).then((res) => {
+      if (!res.ok) return res.json().then((d) => Promise.reject(new Error(d.detail || `HTTP ${res.status}`)));
+      return res.json();
+    }),
 
   // V2-M1 技术文档
   dataSchema: () => req<any>("/docs/data-schema"),

@@ -8,6 +8,7 @@ import Reports from "./pages/Reports";
 import ClosedLoop from "./pages/ClosedLoop";
 import Settings from "./pages/Settings";
 import StoreAdmin from "./pages/StoreAdmin";
+import DataEntry from "./pages/DataEntry";
 
 export default function App() {
   return (
@@ -22,6 +23,7 @@ export default function App() {
           <Route path="/suggestions" element={<Suggestions />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/closed-loop" element={<ClosedLoop />} />
+          <Route path="/data-entry" element={<DataEntry />} />
           <Route path="/store-admin" element={<StoreAdmin />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
