@@ -1,12 +1,16 @@
-/** 主题挖掘页：主题卡网格 + 点击展开详情（代表原声 / 关键词权重 / 商品分布） */
+/** 问题挖掘页：聚类问题卡网格 + 筛选（店铺/产品/时间维度，localStorage）+ 商品分布跳转商品页（V2-M2 F7） */
 
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { api } from "../lib/api";
 import type { Topic } from "../types/api";
-import { Card, Badge } from "../components/ui";
+import { Badge } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import Topbar from "../components/layout/Topbar";
+import { useStoreId } from "../lib/storeFilter";
+import { getFilterPrefs, setFilterPrefs } from "../lib/filterPrefs";
+import FilterBar from "../components/filters/FilterBar";
 import { COLORS, SENTIMENT, normalizeSentiment } from "../lib/chartColors";
 
 const CATEGORY_TONE: Record<string, "blue" | "red" | "green" | "amber" | "gray"> = {
@@ -22,26 +26,79 @@ export default function Topics() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const storeId = useStoreId();
+
+  // 筛选偏好（localStorage 回访保留）
+  const [productId, setProductId] = useState("");
+  const [windowKey, setWindowKey] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+
+  useEffect(() => {
+    const prefs = getFilterPrefs();
+    setProductId(prefs.product_id || "");
+    setWindowKey(prefs.window || "");
+    setStart(prefs.start || "");
+    setEnd(prefs.end || "");
+  }, []);
 
   useEffect(() => {
     (async () => {
+      setLoading(true);
+      setError(null);
       try {
-        const rows = await api.topics();
-        setTopics(rows as Topic[]);
+        const params: Record<string, string> = { store_id: storeId };
+        if (productId) params.product_id = productId;
+        if (windowKey) params.window = windowKey;
+        if (windowKey === "custom" && start) params.start = start;
+        if (windowKey === "custom" && end) params.end = end;
+        const res = await api.topics(params);
+        // 无时间窗返回数组（向后兼容），有时间窗返回 {topics, window}
+        setTopics(Array.isArray(res) ? (res as Topic[]) : ((res as any).topics as Topic[]));
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [storeId, productId, windowKey, start, end]);
+
+  const persist = (p: { product_id?: string; window?: string; start?: string; end?: string }) => {
+    setFilterPrefs({ ...getFilterPrefs(), ...p });
+  };
+  const changeProduct = (v: string) => {
+    setProductId(v);
+    persist({ product_id: v });
+  };
+  const changeWindow = (v: string) => {
+    setWindowKey(v);
+    persist({ window: v });
+  };
 
   if (loading) return <AsyncState msg="加载中…" />;
   if (error) return <AsyncState msg={error} error />;
 
   return (
     <div>
-      <Topbar title="主题挖掘" subtitle="聚类主题：声量占比 / 情感构成 / 关键词" />
+      <Topbar title="问题挖掘" subtitle="聚类问题：声量占比 / 情感构成 / 关键词" />
+
+      <FilterBar
+        storeId={storeId}
+        productId={productId}
+        onProductId={changeProduct}
+        window={windowKey}
+        onWindow={changeWindow}
+        start={start}
+        end={end}
+        onStart={(v) => {
+          setStart(v);
+          persist({ start: v });
+        }}
+        onEnd={(v) => {
+          setEnd(v);
+          persist({ end: v });
+        }}
+      />
 
       {topics.length === 0 ? (
         <AsyncState msg="暂无主题，请先运行聚类引擎" />
@@ -182,7 +239,7 @@ function ExpandedDetail({ topic }: { topic: Topic }) {
           )}
         </div>
 
-        {/* 商品分布 */}
+        {/* 商品分布（可点击跳转商品页） */}
         <div>
           <div className="text-[12px] font-semibold text-ink mb-2">商品分布</div>
           {products.length === 0 ? (
@@ -190,8 +247,15 @@ function ExpandedDetail({ topic }: { topic: Topic }) {
           ) : (
             <div className="space-y-2">
               {products.slice(0, 8).map(([pid, count]) => (
-                <div key={pid} className="flex items-center gap-2">
-                  <span className="w-24 text-[12px] text-ink-2 truncate">商品 {pid}</span>
+                <Link
+                  key={pid}
+                  to={`/products/${encodeURIComponent(pid)}`}
+                  className="flex items-center gap-2 group"
+                  title={`查看商品 ${pid}`}
+                >
+                  <span className="w-24 text-[12px] text-ink-2 truncate group-hover:text-primary">
+                    商品 {pid}
+                  </span>
                   <div className="bar-track flex-1">
                     <div
                       className="bar-fill"
@@ -199,7 +263,8 @@ function ExpandedDetail({ topic }: { topic: Topic }) {
                     />
                   </div>
                   <span className="w-8 text-right text-[11px] text-ink-3">{count}</span>
-                </div>
+                  <ExternalLink size={12} className="text-ink-3 opacity-0 group-hover:opacity-100 shrink-0" />
+                </Link>
               ))}
             </div>
           )}

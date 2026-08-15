@@ -1,24 +1,33 @@
 /** 侧边栏导航 */
 
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Search, Target, FileText, ClipboardList, RefreshCw, Settings, Home } from "lucide-react";
+import { LayoutDashboard, Search, Target, FileText, ClipboardList, Settings, Store, Upload, BookOpen, PlugZap, CalendarRange, Ticket } from "lucide-react";
 
 const NAV = [
-  { group: "产品", items: [{ to: "/", label: "原型导航", icon: Home }] },
+  {
+    group: "产品",
+    items: [
+      { to: "/data-entry", label: "数据录入", icon: Upload },
+      { to: "/overview", label: "概览", icon: LayoutDashboard },
+    ],
+  },
   {
     group: "分析",
     items: [
-      { to: "/overview", label: "概览", icon: LayoutDashboard },
-      { to: "/topics", label: "主题挖掘", icon: Search },
+      { to: "/topics", label: "问题挖掘", icon: Search },
       { to: "/opportunities", label: "改进机会", icon: Target },
-      { to: "/suggestions", label: "改进建议", icon: FileText },
+      { to: "/improvement-tracking", label: "改进跟踪", icon: FileText },
+      { to: "/decisions", label: "OA工单", icon: Ticket },
     ],
   },
   {
     group: "运营",
     items: [
       { to: "/reports", label: "报告中心", icon: ClipboardList },
-      { to: "/closed-loop", label: "闭环跟踪", icon: RefreshCw },
+      { to: "/store-admin", label: "店铺管理", icon: Store },
+      { to: "/product-settings", label: "产品统计配置", icon: CalendarRange },
+      { to: "/integrations", label: "反馈对接", icon: PlugZap },
+      { to: "/tech-docs", label: "技术文档", icon: BookOpen },
       { to: "/settings", label: "设置", icon: Settings },
     ],
   },

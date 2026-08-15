@@ -9,9 +9,19 @@ from app.api.lifespan import lifespan
 from app.api.routers import (
     closed_loop,
     dashboard,
+    dataflow,
+    decisions,
+    docs,
+    imports,
+    integrations,
     meta,
+    metrics,
     opportunities,
+    orders,
+    product_settings,
+    products,
     reports,
+    stores,
     suggestions,
     topics,
     voices,
@@ -36,6 +46,24 @@ def create_app() -> FastAPI:
     app.include_router(closed_loop.router)
     app.include_router(reports.router)
     app.include_router(dashboard.router)
+    # V2-M1 F1 多店铺管理
+    app.include_router(stores.router)
+    # V2-M1 F3 数据录入
+    app.include_router(imports.router)
+    app.include_router(orders.router)
+    app.include_router(dataflow.router)
+    # V2-M2 F5 商品页
+    app.include_router(products.router)
+    # V2-M2 F6 体验度量
+    app.include_router(metrics.router)
+    # V2-M1 F4 技术文档
+    app.include_router(docs.router)
+    # V2-M4 F11 优先级决策
+    app.include_router(decisions.router)
+    # V2-M4 F12 OA 对接 + 对外接口
+    app.include_router(integrations.router)
+    # V2-M4 F2 产品统计时间跨度
+    app.include_router(product_settings.router)
 
     return app
 

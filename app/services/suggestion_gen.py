@@ -19,22 +19,27 @@ def priority_from_score(score: float) -> str:
 
 
 def build_prompt(opp: dict, topic: dict, representatives: list[str]) -> str:
+    share = topic.get("share_pct")
+    share_line = f"主题声量占比：{share}%（引用该占比做量化收益目标）\n" if share is not None else ""
     return (
         "你是小家电行业产品经理。基于客户原声聚类发现的改进机会，产出可落地的改进建议。\n"
         f"产品：{opp.get('product_name')}\n"
         f"问题主题：{topic.get('name')}（分类：{topic.get('category')}）\n"
         f"主题关键词：{'、'.join(k.get('word','') for k in (topic.get('keywords') or []))}\n"
-        f"机会分项：freq={opp.get('frequency_score')} impact={opp.get('impact_score')} "
+        + share_line
+        + f"机会分项：freq={opp.get('frequency_score')} impact={opp.get('impact_score')} "
         f"severity={opp.get('severity_score')} trend={opp.get('trend_score')} "
         f"solvable={opp.get('solvability_score')}（机会分 {opp.get('opportunity_score')}）\n"
         f"代表原声（{len(representatives)}条）：\n" + "\n".join(f"- {r[:160]}" for r in representatives) + "\n\n"
         "输出 JSON：\n"
         "{\"title\":\"≤20字改进建议标题\",\"problem_desc\":\"问题描述(基于代表原声，不得编造数字)\","
         "\"root_cause_hypothesis\":\"根因假设(若为推测需以【假设】开头)\","
-        "\"measures\":[\"具体改进措施1\",\"措施2\",\"措施3\"],\"expected_benefit\":\"预期收益\","
+        "\"measures\":[\"具体改进措施1\",\"措施2\",\"措施3\"],"
+        "\"expected_benefit\":\"预期收益(必须量化：引用主题声量占比给出从 X% 降到 Y%)\","
         "\"involved_departments\":[\"研发\",\"品控\"],\"priority\":\"P0|P1|P2\"}\n"
         "硬性要求：\n"
         "- measures 必须具体、针对小家电（结构/材料/软件/客服话术 四层面之一），不得空泛\n"
+        "- expected_benefit 必须量化：引用主题声量占比（如 XX%），给出改进后目标（从 X% 降到 Y%），不得只写定性描述\n"
         "- 根因若代表原声不支持，前置【假设】标注\n"
         "- 只使用给定事实，禁止编造声量、比例、日期等数字\n"
         "- priority 结合 severity 与声量给出，并附一句话理由到 title 后"

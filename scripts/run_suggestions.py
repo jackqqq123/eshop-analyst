@@ -15,7 +15,7 @@ from sqlalchemy import delete, select
 from app.clients.llm_client import LLMClient
 from app.clients.pg_client import eshop_pg_client_manager
 from app.core.log import get_logger
-from app.models import OpportunityORM, SuggestionORM, TopicORM
+from app.models import OpportunityORM, SuggestionORM, TopicORM, VoiceORM
 from app.services.suggestion_gen import generate_suggestion
 
 log = get_logger("suggestions")
@@ -40,7 +40,27 @@ async def run(limit: int = 10):
             topic = topics.get(opp.topic_id)
             if not topic:
                 continue
-            reps = [r.get("text", "") for r in (topic.representative_text or [])[:5]]
+            # B1 证据原声：从 topic.representative_text[:5] 携带 voice_id + text + channel（不再只传 text 列表）
+            rep_objs = (topic.representative_text or [])[:5]
+            reps = [r.get("text", "") for r in rep_objs]
+            evidence_voice_ids = [r.get("voice_id") for r in rep_objs if r.get("voice_id")]
+            v_ids = [r["voice_id"] for r in rep_objs if r.get("voice_id")]
+            voice_map = {}
+            if v_ids:
+                voice_map = {
+                    v.id: v
+                    for v in (await s.execute(
+                        select(VoiceORM).where(VoiceORM.id.in_(v_ids))
+                    )).scalars().all()
+                }
+            evidence_texts = [
+                {
+                    "voice_id": r.get("voice_id"),
+                    "text": r.get("text", ""),
+                    "channel": voice_map[r["voice_id"]].channel if voice_map.get(r.get("voice_id")) else None,
+                }
+                for r in rep_objs if r.get("voice_id")
+            ]
             result = generate_suggestion(llm, {
                 "product_name": opp.product_name,
                 "frequency_score": float(opp.frequency_score or 0),
@@ -53,6 +73,7 @@ async def run(limit: int = 10):
                 "name": topic.name,
                 "category": topic.taxonomy_category,
                 "keywords": topic.keywords,
+                "share_pct": float(topic.share_pct or 0),
             }, reps)
 
             s.add(SuggestionORM(
@@ -64,6 +85,8 @@ async def run(limit: int = 10):
                 root_cause_hypothesis=result["root_cause_hypothesis"],
                 measures=result["measures"],
                 expected_benefit=result["expected_benefit"],
+                evidence_voice_ids=evidence_voice_ids,
+                evidence_texts=evidence_texts,
                 involved_departments=result["involved_departments"],
                 priority=result["priority"],
                 status="draft",

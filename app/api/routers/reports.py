@@ -5,11 +5,11 @@ from datetime import date, timedelta
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.clients.llm_client import LLMClient
 from app.clients.pg_client import eshop_pg_client_manager
-from app.models import ReportSnapshotORM
+from app.models import ReportSnapshotORM, VoiceORM
 from app.services.reporting.aggregator import aggregate_report
 from app.services.reporting.narrative import generate_narrative
 from app.services.reporting.pdf_exporter import export_pdf
@@ -31,7 +31,20 @@ class ReportGenIn(BaseModel):
     title: str | None = None
 
 
-def _default_period(report_type: str) -> tuple[date, date]:
+async def _data_date_range(session) -> tuple[date | None, date | None]:
+    """voices 数据实际日期范围（voice_date MIN/MAX），B3 默认周期与 period_hint 数据源"""
+    row = (await session.execute(
+        select(func.min(VoiceORM.voice_date), func.max(VoiceORM.voice_date))
+    )).one()
+    mn, mx = row
+    return (mn.date() if mn else None), (mx.date() if mx else None)
+
+
+async def _default_period(report_type: str, session) -> tuple[date, date]:
+    """默认周期取数据实际日期范围；无数据回退今日前推（B3：默认操作不得产出空报告）"""
+    mn, mx = await _data_date_range(session)
+    if mn and mx:
+        return mn, mx
     end = date.today()
     days = 7 if report_type == "weekly" else 30
     return end - timedelta(days=days), end
@@ -39,11 +52,14 @@ def _default_period(report_type: str) -> tuple[date, date]:
 
 @router.post("/reports/generate")
 async def generate_report(body: ReportGenIn):
-    period_start = date.fromisoformat(body.period_start) if body.period_start else _default_period(body.report_type)[0]
-    period_end = date.fromisoformat(body.period_end) if body.period_end else _default_period(body.report_type)[1]
-    title = body.title or f"小熊电器{'周报' if body.report_type == 'weekly' else '月报'} {period_start.isoformat()}"
-
     async with eshop_pg_client_manager.session_factory() as session:
+        period_start, period_end = await _default_period(body.report_type, session)
+        if body.period_start:
+            period_start = date.fromisoformat(body.period_start)
+        if body.period_end:
+            period_end = date.fromisoformat(body.period_end)
+        title = body.title or f"小熊电器{'周报' if body.report_type == 'weekly' else '月报'} {period_start.isoformat()}"
+
         data = await aggregate_report(session, period_start, period_end, body.product_id)
         narrative = generate_narrative(LLMClient(), data, body.report_type)
         snap = ReportSnapshotORM(
@@ -60,8 +76,15 @@ async def generate_report(body: ReportGenIn):
         await session.commit()
         await session.refresh(snap)
         rid = snap.id
+        data_min, data_max = await _data_date_range(session)
 
-    return _snap_dict(snap, data, narrative, rid)
+    return {
+        **_snap_dict(snap, data, narrative, rid),
+        "period_hint": {
+            "start": data_min.isoformat() if data_min else None,
+            "end": data_max.isoformat() if data_max else None,
+        },
+    }
 
 
 def _snap_dict(snap, data, narrative, rid):

@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import type * as echarts from "echarts";
 import { api } from "../lib/api";
-import type { Overview as OverviewData } from "../types/api";
+import type { Overview as OverviewData, MetricsOverview } from "../types/api";
 import { Card, KpiCard } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import EChart from "../components/charts/EChart";
 import Topbar from "../components/layout/Topbar";
+import { useStoreId } from "../lib/storeFilter";
 import { COLORS, CATEGORY, SENTIMENT, normalizeSentiment, dayLabel } from "../lib/chartColors";
 
 interface TopItem {
@@ -21,22 +22,29 @@ interface TopItem {
 export default function Overview() {
   const [data, setData] = useState<OverviewData | null>(null);
   const [top, setTop] = useState<TopItem[]>([]);
+  const [metrics, setMetrics] = useState<MetricsOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const storeId = useStoreId();
 
   useEffect(() => {
     (async () => {
       try {
-        const [ov, t10] = await Promise.all([api.overview(), api.top10()]);
+        const [ov, t10, mt] = await Promise.all([
+          api.overview(storeId),
+          api.top10(storeId),
+          api.metricsOverview({ store_id: storeId }),
+        ]);
         setData(ov as OverviewData);
         setTop((t10.top as TopItem[]) || []);
+        setMetrics(mt as MetricsOverview);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
       } finally {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [storeId]);
 
   if (loading) return <AsyncState msg="加载中…" />;
   if (error || !data) return <AsyncState msg={error || "暂无数据"} error />;
@@ -61,6 +69,38 @@ export default function Overview() {
           label="闭环完成率"
           value={`${closedRate}%`}
           sub={`${data.closed_loop_done} / ${data.closed_loop_total} 任务完成`}
+        />
+      </div>
+
+      {/* V2-M2 F6 体验度量 KPI */}
+      <div className="grid grid-cols-5 gap-3 px-6 pt-3">
+        <KpiCard
+          label="好评率"
+          value={metrics && metrics.review.good_rate != null ? `${metrics.review.good_rate}%` : "暂无评价数据"}
+          sub={metrics?.source === "na" ? "未导入评价评分" : `评价 ${metrics?.review.rated_count ?? 0} 条`}
+          tone={metrics?.review.good_rate != null ? "pos" : "default"}
+        />
+        <KpiCard
+          label="中评率"
+          value={metrics && metrics.review.mid_rate != null ? `${metrics.review.mid_rate}%` : "-"}
+          sub="3 星"
+        />
+        <KpiCard
+          label="差评率"
+          value={metrics && metrics.review.bad_rate != null ? `${metrics.review.bad_rate}%` : "-"}
+          sub="1-2 星"
+          tone="neg"
+        />
+        <KpiCard
+          label="退货率"
+          value={metrics?.return_rate != null ? `${metrics.return_rate}%` : "-"}
+          sub={`退款成功 ${metrics?.refunded_count ?? 0} / ${metrics?.order_total ?? 0}`}
+          tone={metrics?.return_rate != null && metrics.return_rate > 10 ? "neg" : "default"}
+        />
+        <KpiCard
+          label="退货率（含退款中）"
+          value={metrics?.return_rate_with_pending != null ? `${metrics.return_rate_with_pending}%` : "-"}
+          sub={`含退款中 ${metrics?.pending_refund_count ?? 0} 单`}
         />
       </div>
 

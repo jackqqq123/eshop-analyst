@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from app.models import (
     ClosedLoopTaskORM,
     OpportunityORM,
+    OrderORM,
     SuggestionORM,
     TaskMetricORM,
     TopicORM,
@@ -73,7 +74,50 @@ async def aggregate_report(session, period_start, period_end, product_id=None) -
             "baseline_metric": t.baseline_metric or {},
             "latest_share": float(metrics[-1].share_pct) if metrics and metrics[-1].share_pct else None,
             "delta": float(metrics[-1].delta) if metrics and metrics[-1].delta else None,
+            "data_source": "demo" if metrics and any(m.source == "manual" for m in metrics) else "auto",
         })
+
+    # 体验指标（V2-M4 M5）：好评率/退货率，有数据填、无则「暂无」
+    vw = [VoiceORM.voice_date >= period_start, VoiceORM.voice_date <= period_end]
+    if product_id:
+        vw.append(VoiceORM.product_id == product_id)
+    rated = (await session.execute(
+        select(func.count()).select_from(VoiceORM).where(*vw, VoiceORM.star_rating.isnot(None))
+    )).scalar() or 0
+    good = (await session.execute(
+        select(func.count()).select_from(VoiceORM).where(*vw, VoiceORM.star_rating >= 4)
+    )).scalar() or 0
+    mid = (await session.execute(
+        select(func.count()).select_from(VoiceORM).where(*vw, VoiceORM.star_rating == 3)
+    )).scalar() or 0
+    bad = (await session.execute(
+        select(func.count()).select_from(VoiceORM).where(*vw, VoiceORM.star_rating <= 2)
+    )).scalar() or 0
+    ow = [OrderORM.order_date >= period_start, OrderORM.order_date <= period_end]
+    if product_id:
+        ow.append(OrderORM.product_id == product_id)
+    ototal = (await session.execute(
+        select(func.count()).select_from(OrderORM).where(*ow)
+    )).scalar() or 0
+    refunded = (await session.execute(
+        select(func.count()).select_from(OrderORM).where(*ow, OrderORM.refund_status == "refunded")
+    )).scalar() or 0
+    pending = (await session.execute(
+        select(func.count()).select_from(OrderORM).where(*ow, OrderORM.refund_status == "pending")
+    )).scalar() or 0
+    experience_metrics = {
+        "good_review_rate": round(good / rated * 100, 2) if rated else None,
+        "mid_review_rate": round(mid / rated * 100, 2) if rated else None,
+        "bad_review_rate": round(bad / rated * 100, 2) if rated else None,
+        "rated_count": rated,
+        "return_rate": round(refunded / ototal * 100, 2) if ototal else None,
+        "return_rate_with_pending": round((refunded + pending) / ototal * 100, 2) if ototal else None,
+        "order_total": ototal,
+        "refunded_count": refunded,
+        "pending_refund_count": pending,
+        "review_note": "暂无" if not rated else None,
+        "order_note": "暂无" if not ototal else None,
+    }
 
     return {
         "period": {"start": period_start.isoformat(), "end": period_end.isoformat()},
@@ -82,5 +126,6 @@ async def aggregate_report(session, period_start, period_end, product_id=None) -
         "per_product": per_product,
         "top_topics": top_topics,
         "suggestions": suggestions_list,
+        "experience_metrics": experience_metrics,
         "closed_loop": {"status_counts": status_counts, "task_effects": task_effects},
     }
