@@ -201,8 +201,7 @@ export interface PriorityBasis {
 }
 
 // V2-M4 F11 优先级行动清单
-export interface DecisionAction {
-  id: number;
+export interface DecisionAction {  id: number;
   opportunity_id: number | null;
   topic_id: number | null;
   product_id: string | null;
@@ -222,6 +221,36 @@ export interface DecisionAction {
   solvability_score: number | null;
   oa_ticket_no: string | null;
   pushed_at: string | null;
+}
+
+// ---------- V2-M4 F12 反馈闭环 ----------
+
+export interface OaConfig {
+  webhook_url: string;
+  token_masked: string;
+  has_token: boolean;
+  push_template: string;
+}
+
+export interface OaPushResult {
+  oa_ticket_no: string;
+  pushed: boolean;
+  note: string | null;
+  suggestion_id: number | null;
+  task_id: number | null;
+  status: string;
+}
+
+export interface PushLog {
+  id: number;
+  direction: "push" | "callback";
+  target: string;
+  suggestion_id: number | null;
+  task_id: number | null;
+  oa_ticket_no: string | null;
+  status: string;
+  payload: Record<string, any>;
+  created_at: string | null;
 }
 
 export interface SuggestionPage {

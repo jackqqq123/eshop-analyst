@@ -119,6 +119,12 @@ export const api = {
   // V2-M4 F12 反馈闭环（OA 推送）
   oaPush: (body: any) =>
     req<any>("/integrations/oa/push", { method: "POST", body: JSON.stringify(body) }),
+  oaConfig: () => req<any>("/integrations/oa"),
+  saveOaConfig: (body: any) =>
+    req<any>("/integrations/oa", { method: "PUT", body: JSON.stringify(body) }),
+  webhookTest: (body: any) =>
+    req<any>("/integrations/test", { method: "POST", body: JSON.stringify(body) }),
+  pushLogs: () => req<any>("/integrations/push-logs"),
 };
 
 export function exportUrl(id: number, format: "pptx" | "pdf") {

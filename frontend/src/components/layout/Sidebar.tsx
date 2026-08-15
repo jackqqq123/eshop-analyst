@@ -1,7 +1,7 @@
 /** 侧边栏导航 */
 
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Search, Target, FileText, ClipboardList, RefreshCw, Settings, Home, Store, Upload, BookOpen, TrendingUp, GitBranch, ListOrdered } from "lucide-react";
+import { LayoutDashboard, Search, Target, FileText, ClipboardList, RefreshCw, Settings, Home, Store, Upload, BookOpen, TrendingUp, GitBranch, ListOrdered, PlugZap } from "lucide-react";
 
 const NAV = [
   { group: "产品", items: [{ to: "/", label: "原型导航", icon: Home }] },
@@ -23,6 +23,7 @@ const NAV = [
       { to: "/data-entry", label: "数据录入", icon: Upload },
       { to: "/dataflow", label: "数据处理流程", icon: GitBranch },
       { to: "/store-admin", label: "店铺管理", icon: Store },
+      { to: "/integrations", label: "反馈对接", icon: PlugZap },
       { to: "/tech-docs", label: "技术文档", icon: BookOpen },
       { to: "/settings", label: "设置", icon: Settings },
     ],
