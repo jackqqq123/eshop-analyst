@@ -10,6 +10,7 @@ from app.api.routers import (
     closed_loop,
     dashboard,
     dataflow,
+    decisions,
     docs,
     imports,
     meta,
@@ -55,6 +56,8 @@ def create_app() -> FastAPI:
     app.include_router(metrics.router)
     # V2-M1 F4 技术文档
     app.include_router(docs.router)
+    # V2-M4 F11 优先级决策
+    app.include_router(decisions.router)
 
     return app
 

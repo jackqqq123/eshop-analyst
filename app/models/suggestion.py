@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     JSON,
+    Numeric,
     String,
     Text,
     func,
@@ -36,6 +37,12 @@ class SuggestionORM(Base):
     quantified_target: Mapped[dict | None] = mapped_column(JSON, comment="{'metric','baseline','target'} 量化目标（B2）")
     involved_departments: Mapped[list | None] = mapped_column(JSON, comment="涉及部门")
     priority: Mapped[str | None] = mapped_column(String(8), comment="P0/P1/P2")
+    # V2-M4 F11 优先级综合
+    priority_score: Mapped[float | None] = mapped_column(Numeric(6, 2), comment="综合优先级分 0-100（F11 公式）")
+    priority_basis: Mapped[dict | None] = mapped_column(JSON, comment="优先级因子分项（F11，前端可展开）")
+    # V2-M4 F12 OA 对接
+    oa_ticket_no: Mapped[str | None] = mapped_column(String(64), comment="OA 工单号（F12 推送后回填）")
+    pushed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), comment="OA 推送时间")
     status: Mapped[str | None] = mapped_column(String(16), default="draft",
         comment="draft/reviewed/approved/implemented/closed")
     source: Mapped[str | None] = mapped_column(String(16), default="ai", comment="ai/manual")
