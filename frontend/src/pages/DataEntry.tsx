@@ -1,7 +1,7 @@
 /** 数据录入页（V2-M1 F3/F10）：评论/订单类型切换 → 上传 → 字段校验结果 → 数据处理过程可视化（SVG 泳道） */
 
-import { useCallback, useEffect, useState } from "react";
-import { Upload, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Upload, Loader2, FileUp, X } from "lucide-react";
 import { api } from "../lib/api";
 import { Card, Badge } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
@@ -57,6 +57,8 @@ export default function DataEntry() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [templateKey, setTemplateKey] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -117,13 +119,38 @@ export default function DataEntry() {
       fd.append("file", file);
       const r = await api.uploadImport(fd);
       setResult(r);
+      // 清空文件选择状态（state + input 显示），避免重复导入同一文件
       setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
       await refreshDataflow();
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : String(e));
     } finally {
       setUploading(false);
     }
+  };
+
+  /** 拖曳上传：选中文件（限制 CSV/Excel） */
+  const pickFile = (f: File | null | undefined) => {
+    if (!f) return;
+    const ok = /\.(csv|xlsx|xls)$/i.test(f.name);
+    if (!ok) {
+      setUploadError("仅支持 CSV / Excel 文件（.csv / .xlsx / .xls）");
+      return;
+    }
+    setUploadError(null);
+    setFile(f);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    pickFile(e.dataTransfer.files?.[0]);
+  };
+
+  const clearFile = () => {
+    setFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   if (loading) return <AsyncState msg="加载中…" />;
@@ -156,13 +183,14 @@ export default function DataEntry() {
             ))}
           </div>
 
+          {/* 模板选择 + 导入按钮 */}
           <div className="flex items-center gap-3 mt-4 flex-wrap">
             <div>
-              <div className="text-[11px] font-semibold text-ink-2 mb-1">模板</div>
+              <div className="text-[11px] font-semibold text-ink-2 mb-1">导入模板</div>
               <select
                 value={templateKey}
                 onChange={(e) => setTemplateKey(e.target.value)}
-                className="border border-border rounded px-2.5 py-1.5 text-[12px] focus:outline-none focus:border-primary"
+                className="border border-border rounded px-2.5 py-2 text-[12px] focus:outline-none focus:border-primary min-w-[220px]"
               >
                 {templates
                   .filter((t) => matchesType(t.content_type, dataType))
@@ -173,23 +201,61 @@ export default function DataEntry() {
                   ))}
               </select>
             </div>
-            <div className="flex-1 min-w-[200px]">
-              <div className="text-[11px] font-semibold text-ink-2 mb-1">文件</div>
-              <input
-                type="file"
-                accept=".csv,.xlsx,.xls"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                className="w-full text-[12px]"
-              />
+            <div className="ml-auto flex items-end gap-2">
+              <span className="text-[11px] text-ink-3 mb-2">选择数据文件后即可导入</span>
+              <button
+                onClick={handleUpload}
+                disabled={uploading}
+                className="inline-flex items-center gap-1.5 px-6 py-2 rounded bg-primary text-white text-[12px] font-medium hover:bg-primary-hover disabled:opacity-60"
+              >
+                {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                {uploading ? "导入中…" : "开始导入"}
+              </button>
             </div>
-            <button
-              onClick={handleUpload}
-              disabled={uploading}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-60 mt-4"
-            >
-              {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-              {uploading ? "导入中…" : "导入"}
-            </button>
+          </div>
+
+          {/* 拖曳上传区（通栏） */}
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") fileInputRef.current?.click(); }}
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            className={`mt-3 relative border-2 border-dashed rounded-md p-8 text-center cursor-pointer transition-colors ${
+              dragging ? "border-primary bg-primary-soft" : "border-border bg-bg hover:border-primary"
+            }`}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,.xlsx,.xls"
+              onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }}
+              className="hidden"
+            />
+            {file ? (
+              <div className="flex items-center justify-center gap-3 text-[13px] text-ink">
+                <FileUp size={20} className="text-primary shrink-0" />
+                <span className="font-medium truncate max-w-[300px]">{file.name}</span>
+                <span className="text-[11px] text-ink-3">({(file.size / 1024).toFixed(1)} KB)</span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); clearFile(); }}
+                  className="text-ink-3 hover:text-neg shrink-0"
+                  title="移除文件"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-2">
+                <span className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center">
+                  <Upload size={18} />
+                </span>
+                <span className="text-[13px] text-ink-2">点击选择或拖曳文件到此处</span>
+                <span className="text-[11px] text-ink-3">支持 CSV / Excel（.csv / .xlsx / .xls）</span>
+              </div>
+            )}
           </div>
 
           {uploadError && <div className="text-[12px] text-neg mt-3">{uploadError}</div>}
