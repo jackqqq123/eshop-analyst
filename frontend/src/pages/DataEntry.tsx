@@ -1,11 +1,12 @@
 /** 数据录入页（V2-M1 F3/F10）：评论/订单类型切换 → 上传 → 字段校验结果 → 数据处理过程可视化（SVG 泳道） */
 
 import { useCallback, useEffect, useState } from "react";
-import { Upload, Loader2, RefreshCw } from "lucide-react";
+import { Upload, Loader2 } from "lucide-react";
 import { api } from "../lib/api";
 import { Card, Badge } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import Topbar from "../components/layout/Topbar";
+import DataFlow from "../components/dataflow/DataFlow";
 
 interface Template {
   id: number;
@@ -43,12 +44,6 @@ const DATA_TYPES = [
   { key: "comment", label: "评论数据", hint: "评价/问大家/咨询原声 → voices" },
   { key: "order", label: "订单数据", hint: "订单/子订单 → orders（退货率分母）" },
 ];
-
-const NODE_COLOR: Record<string, string> = {
-  done: "#16A34A",
-  running: "#2563EB",
-  idle: "#CBD5E1",
-};
 
 export default function DataEntry() {
   const [dataType, setDataType] = useState("order");
@@ -230,9 +225,9 @@ export default function DataEntry() {
           )}
         </Card>
 
-        {/* 数据处理过程可视化（SVG 泳道） */}
+        {/* 数据处理过程可视化（复用 DataFlow 组件） */}
         <Card title="数据处理过程" hint="数据接入 → 清洗去重 → 情感打标 → 主题聚类 → 机会评分 → 建议生成 → 闭环验证">
-          <DataflowLanes nodes={dataflow} onRefresh={refreshDataflow} />
+          <DataFlow nodes={dataflow} onRefresh={refreshDataflow} />
         </Card>
 
         {/* 最近批次 */}
@@ -271,56 +266,3 @@ export default function DataEntry() {
   );
 }
 
-function DataflowLanes({ nodes, onRefresh }: { nodes: DataflowNode[]; onRefresh: () => void }) {
-  const W = 60;
-  const H = 64;
-  const GAP = 40;
-  const width = nodes.length * (W + GAP) + 20;
-  const midY = H / 2 + 6;
-  return (
-    <div className="overflow-x-auto">
-      <svg width={width} height={H + 36} viewBox={`0 0 ${width} ${H + 36}`}>
-        {/* 泳道箭头 */}
-        {nodes.map((n, i) => {
-          const x = 10 + i * (W + GAP);
-          const fill = NODE_COLOR[n.status] || NODE_COLOR.idle;
-          return (
-            <g key={n.key}>
-              {/* 节点 */}
-              <rect x={x} y={10} width={W} height={H} rx={8} fill={fill} opacity={0.12} stroke={fill} strokeWidth={1.5} />
-              <text x={x + W / 2} y={34} textAnchor="middle" fontSize={11} fontWeight={600} fill={fill}>
-                {n.name}
-              </text>
-              <text x={x + W / 2} y={50} textAnchor="middle" fontSize={12} fontWeight={700} fill={fill}>
-                {n.count}
-              </text>
-              <text x={x + W / 2} y={64} textAnchor="middle" fontSize={9} fill="#64748B">
-                {n.status === "done" ? "完成" : n.status === "running" ? "进行中" : "待开始"}
-              </text>
-              {/* 连接箭头 */}
-              {i < nodes.length - 1 && (
-                <path
-                  d={`M ${x + W + 4} ${midY} L ${x + W + GAP - 4} ${midY}`}
-                  stroke="#CBD5E1"
-                  strokeWidth={1.5}
-                  fill="none"
-                />
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      {nodes.length === 0 && <div className="text-[12px] text-ink-3">暂无管线状态</div>}
-      {nodes.length > 0 && (
-        <div className="flex items-center gap-2 mt-2">
-          <button
-            onClick={onRefresh}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border text-[11px] text-ink-2 hover:border-primary"
-          >
-            <RefreshCw size={12} /> 刷新
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
