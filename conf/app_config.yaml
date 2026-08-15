@@ -10,7 +10,7 @@ db_eshop:
   host: 127.0.0.1
   port: 5432
   user: postgres
-  password: postgres
+  password: ${oc.env:PG_PASSWORD, 'postgres'}
   database: eshop
 
 # Qdrant 向量库（原声向量缓存 + 检索）

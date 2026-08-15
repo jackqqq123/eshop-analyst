@@ -5,7 +5,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from app.clients.llm_client import LLMConfig, load_runtime_llm, mask_key, save_runtime_llm
+from app.clients.llm_client import (
+    LLMConfig,
+    load_runtime_llm,
+    mask_key,
+    save_env_llm_key,
+    save_runtime_llm,
+)
 from app.clients.pg_client import eshop_pg_client_manager
 from app.clients.qdrant_client import qdrant_client_manager
 
@@ -65,7 +71,8 @@ async def put_llm_settings(body: LLMSettingsIn):
     if body.model is not None:
         cfg.model_name = body.model
     if body.api_key is not None and body.api_key:
-        cfg.api_key = body.api_key
+        # Key 写入 .env（gitignored），不落盘到 llm_settings.json
+        save_env_llm_key(body.api_key)
     if body.base_url is not None:
         cfg.base_url = body.base_url
     save_runtime_llm(cfg)

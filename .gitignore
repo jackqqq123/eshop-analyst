@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 conf/llm_settings.json
 conf/oa_settings.json
+scripts/ssh_deploy.py
 data/embeddings/
 data/clusters/
 data/exports/
@@ -13,3 +14,5 @@ frontend/dist/
 logs/
 *.egg-info/
 data/*.log
+.claude/secret-cleanup-backup
+.git.backup-secret-cleanup

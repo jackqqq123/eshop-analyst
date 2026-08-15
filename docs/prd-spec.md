@@ -209,7 +209,7 @@
 | B15 | **部署运维缺失**：无 Docker/compose、无 systemd/CI、无一键部署脚本；`ssh_deploy.py` 手工 SSH | 现场/服务器部署繁琐，无法快速迁移演示环境 | 补 docker-compose（PG+Qdrant+backend+frontend）+ 部署文档；SSH 密码改环境变量 |
 | B16 | **数据规模与性能未验证**：HDBSCAN 全量内存向量（451 条小样本）；样例仅 4 天日期、6 SKU；日数万条接待量下聚类耗时/内存未评估 | 赛题宣称「日数万条」与实现规模差距大 | 规模压测；必要时引入 UMAP 降维/增量聚类（设计文档原选型） |
 | B17 | **无测试**：无单元/集成测试，回归靠手工核查 | 改代码易回归，交付信心不足 | 为 scoring/suggestion_gen/emotion 补单测；为关键接口补集成冒烟 |
-| B18 | **安全暴露面**：`scripts/ssh_deploy.py` 明文 root 密码（8.138.242.82）、`conf/llm_settings.json` 明文 API key；`.env.template` 仅 `GIT_REMOTE_URL` 未含敏感项模板 | 若误提交/泄露即服务器沦陷 | 密码改环境变量/密钥管理，脚本加 `__main__` 读取 `SSH_PASSWORD`；llm key 迁移到 `.env` |
+| B18 | **安全暴露面（已修复 2026-08-16）**：`scripts/ssh_deploy.py` 曾明文 root 密码、`conf/llm_settings.json` 曾明文 API key | 若误提交/泄露即服务器沦陷 | ✅ 已改：ssh 密码读 `SSH_PASSWORD` 环境变量；LLM key 存根 `.env` 经 `${oc.env:...}` 注入；`ssh_deploy.py` 已从 git 历史移除并 gitignore |
 | B19 | **git 卫生**：main 单 commit「完整实现」，工作区含未提交修改（`frontend/src/main.tsx`、`vite.config.ts`）+ 未跟踪文件（`docs/`、`scripts/ssh_deploy.py`、`frontend/src/vite-env.d.ts`） | 无分支/PR 流程，代码演进不可追踪 | 拆提交、敏感文件入 gitignore、后续迭代走分支 + MR |
 | B20 | **交付物缺口**：解决方案 PPT / 技术路线说明未产出（赛题期望成果含 PPT + 技术路线） | 赛题「期望成果」未全部覆盖 | 基于本 PRD 出解决方案 PPT + 技术路线说明 |
 

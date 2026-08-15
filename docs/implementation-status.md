@@ -110,7 +110,7 @@ Qdrant：`eshop_voice` collection 1101 点 / 512 维 cosine；`indexed_vectors_c
 11. **全渠道未覆盖**：仅 2 个 CSV（天猫咨询+问大家），赛题描述的多触点（评价/退货原因等）未接，`SourceReader` 抽象在但无对应 reader。
 12. **建议覆盖失衡**：8 条建议中 4 条是「退货退款」类（35/36/38/39），「发货物流」仅 1 条、「噪音」「内胆」无建议，Demo 展示覆盖面偏窄。
 13. **无测试**（§4）：无单元/集成测试，改代码易回归。
-14. **安全暴露面**：`scripts/ssh_deploy.py` 明文 root 密码（8.138.242.82），`conf/llm_settings.json` 明文 API key（两者均 gitignored 但存在泄漏面）。
+14. **安全暴露面（已修复 2026-08-16）**：`scripts/ssh_deploy.py` 曾明文 root 密码、`conf/llm_settings.json` 曾明文 API key——现已改为 ssh 密码读 `SSH_PASSWORD` 环境变量、LLM key 存根 `.env`，且 `ssh_deploy.py` 已从 git 历史移除。
 15. **git 卫生**：main 单 commit、工作区含未提交修改（vite base/main.tsx）+ 未跟踪文件（docs/、ssh_deploy.py、roadshow-bg/）；**当前演示运行态依赖未提交的前端改动**，若换环境 checkout 干净代码，前端无法在 `/eshop-analyst/app/` 子路径加载。
 16. **交付物缺口**：解决方案 PPT / 技术路线说明未产出（赛题期望成果之一）。
 

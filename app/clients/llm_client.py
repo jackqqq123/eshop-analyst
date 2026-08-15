@@ -1,47 +1,53 @@
 """LLM 客户端（OpenAI 兼容 /v1/chat/completions，运行时配置可覆盖）"""
 
 import json
+import os
 from pathlib import Path
 
 import httpx
 
-from app.conf.app_config import LLMConfig, app_config
+from app.conf.app_config import LLMConfig, app_config, project_root as app_project_root
 
-# 运行时设置文件（gitignored，前端「设置」界面可读写）
-SETTINGS_FILE = Path(app_config.project_root if hasattr(app_config, "project_root")
-                     else Path(__file__).parents[2]) / "conf" / "llm_settings.json"
+# 运行时设置文件（gitignored，前端「设置」界面可读写；API Key 不落盘于此，只存于 .env）
+SETTINGS_FILE = Path(app_project_root) / "conf" / "llm_settings.json"
+
+
+def _env_llm_key() -> str:
+    """API Key 唯一来源：根 .env 的 LLM_API_KEY（gitignored，不落盘到 llm_settings.json）"""
+    return os.environ.get("LLM_API_KEY", app_config.llm.api_key)
 
 
 def load_runtime_llm() -> LLMConfig:
-    """读取运行时 LLM 设置（有文件则覆盖启动配置），Key 打码给前端"""
+    """读取运行时 LLM 设置（有文件则覆盖非敏感项），Key 只来自 .env，打码给前端"""
     cfg = LLMConfig(
         provider=app_config.llm.provider,
         model_name=app_config.llm.model_name,
-        api_key=app_config.llm.api_key,
+        api_key=_env_llm_key(),
         base_url=app_config.llm.base_url,
     )
     if SETTINGS_FILE.exists():
         try:
             data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-            cfg = LLMConfig(
-                provider=data.get("provider", cfg.provider),
-                model_name=data.get("model", cfg.model_name),
-                api_key=data.get("api_key", cfg.api_key),
-                base_url=data.get("base_url", cfg.base_url),
-            )
+            cfg.provider = data.get("provider", cfg.provider)
+            cfg.model_name = data.get("model", cfg.model_name)
+            cfg.base_url = data.get("base_url", cfg.base_url)
+            # 兼容历史文件：若 json 里残留 api_key 且 .env 未配置，迁移到 .env 后再忽略
+            legacy_key = data.get("api_key")
+            if legacy_key and not os.environ.get("LLM_API_KEY"):
+                save_env_llm_key(legacy_key)
         except Exception:
             pass
     return cfg
 
 
 def save_runtime_llm(cfg: LLMConfig):
+    """保存运行时设置。API Key 不写入 json（只写 provider/model/base_url），避免明文落盘。"""
     SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
     SETTINGS_FILE.write_text(
         json.dumps(
             {
                 "provider": cfg.provider,
                 "model": cfg.model_name,
-                "api_key": cfg.api_key,
                 "base_url": cfg.base_url,
             },
             ensure_ascii=False,
@@ -49,6 +55,25 @@ def save_runtime_llm(cfg: LLMConfig):
         ),
         encoding="utf-8",
     )
+
+
+def save_env_llm_key(api_key: str) -> bool:
+    """把 API Key 写入根 .env 的 LLM_API_KEY（gitignored），并同步到当前进程环境变量。"""
+    env_file = Path(app_project_root) / ".env"
+    if not env_file.exists():
+        return False
+    lines = env_file.read_text(encoding="utf-8").splitlines()
+    found = False
+    for i, line in enumerate(lines):
+        if line.strip().startswith("LLM_API_KEY="):
+            lines[i] = f"LLM_API_KEY={api_key}"
+            found = True
+            break
+    if not found:
+        lines.append(f"LLM_API_KEY={api_key}")
+    env_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.environ["LLM_API_KEY"] = api_key  # 当前进程立即生效
+    return True
 
 
 def mask_key(key: str) -> str:
