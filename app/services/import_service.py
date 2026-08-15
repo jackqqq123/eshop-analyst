@@ -307,14 +307,27 @@ async def import_orders(session, df: pd.DataFrame, batch_id: str, source_key: st
         stats["inserted"] = int(result.rowcount or 0)
         stats["duplicates"] = len(order_dicts) - stats["inserted"]
 
-    session.add(SourceORM(
-        source_key=source_key,
-        source_type="order",
-        display_name=source_name,
-        batch_id=batch_id,
-        row_count=stats["raw"],
-        status="imported",
-    ))
+    # sources 批次记录（同 source_key 幂等更新）
+    await session.execute(
+        pg_insert(SourceORM)
+        .values(
+            source_key=source_key,
+            source_type="order",
+            display_name=source_name,
+            batch_id=batch_id,
+            row_count=stats["raw"],
+            status="imported",
+        )
+        .on_conflict_do_update(
+            index_elements=["source_key"],
+            set_={
+                "batch_id": batch_id,
+                "display_name": source_name,
+                "row_count": stats["raw"],
+                "status": "imported",
+            },
+        )
+    )
     return stats
 
 
@@ -403,12 +416,25 @@ async def import_comments(session, df: pd.DataFrame, batch_id: str, source_key: 
     stats["kept"] = kept
     stats["dedup"] = stats["raw"] - kept
 
-    session.add(SourceORM(
-        source_key=source_key,
-        source_type="comment",
-        display_name=source_name,
-        batch_id=batch_id,
-        row_count=stats["raw"],
-        status="imported",
-    ))
+    # sources 批次记录（同 source_key 幂等更新）
+    await session.execute(
+        pg_insert(SourceORM)
+        .values(
+            source_key=source_key,
+            source_type="comment",
+            display_name=source_name,
+            batch_id=batch_id,
+            row_count=stats["raw"],
+            status="imported",
+        )
+        .on_conflict_do_update(
+            index_elements=["source_key"],
+            set_={
+                "batch_id": batch_id,
+                "display_name": source_name,
+                "row_count": stats["raw"],
+                "status": "imported",
+            },
+        )
+    )
     return stats
