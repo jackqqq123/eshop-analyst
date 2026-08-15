@@ -1,7 +1,7 @@
 /** 侧边栏导航 */
 
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, Search, Target, FileText, ClipboardList, Settings, Store, Upload, BookOpen, PlugZap, CalendarRange, Ticket } from "lucide-react";
+import { LayoutDashboard, Search, Target, FileText, ClipboardList, Settings, Store, Upload, BookOpen, PlugZap, Ticket } from "lucide-react";
 
 const NAV = [
   {
@@ -25,7 +25,6 @@ const NAV = [
     items: [
       { to: "/reports", label: "报告中心", icon: ClipboardList },
       { to: "/store-admin", label: "店铺管理", icon: Store },
-      { to: "/product-settings", label: "产品统计配置", icon: CalendarRange },
       { to: "/integrations", label: "反馈对接", icon: PlugZap },
       { to: "/tech-docs", label: "技术文档", icon: BookOpen },
       { to: "/settings", label: "设置", icon: Settings },
