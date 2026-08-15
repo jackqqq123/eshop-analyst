@@ -1,6 +1,7 @@
-/** 改进机会页：优先级矩阵散点 + 机会明细表 */
+/** 改进机会页：优先级矩阵散点 + 机会明细表（V2-M2 F7：退货率维度 + 筛选 localStorage + 商品跳转） */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import type * as echarts from "echarts";
 import { api } from "../lib/api";
 import type { Opportunity } from "../types/api";
@@ -9,6 +10,8 @@ import { AsyncState } from "../components/ui/AsyncState";
 import EChart from "../components/charts/EChart";
 import Topbar from "../components/layout/Topbar";
 import { useStoreId } from "../lib/storeFilter";
+import { getFilterPrefs, setFilterPrefs } from "../lib/filterPrefs";
+import FilterBar from "../components/filters/FilterBar";
 import { COLORS, solvColor } from "../lib/chartColors";
 
 function priorityOf(rank: number | null | undefined): "P0" | "P1" | "P2" {
@@ -24,10 +27,34 @@ export default function Opportunities() {
   const [error, setError] = useState<string | null>(null);
   const storeId = useStoreId();
 
+  // 筛选偏好（localStorage 回访保留）
+  const [productId, setProductId] = useState("");
+  const [windowKey, setWindowKey] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [oppType, setOppType] = useState("");
+
+  useEffect(() => {
+    const prefs = getFilterPrefs();
+    setProductId(prefs.product_id || "");
+    setWindowKey(prefs.window || "");
+    setStart(prefs.start || "");
+    setEnd(prefs.end || "");
+    setOppType(prefs.opportunity_type || "");
+  }, []);
+
   useEffect(() => {
     (async () => {
+      setLoading(true);
+      setError(null);
       try {
-        const list = await api.opportunities(storeId);
+        const params: Record<string, string> = { store_id: storeId };
+        if (productId) params.product_id = productId;
+        if (windowKey) params.window = windowKey;
+        if (windowKey === "custom" && start) params.start = start;
+        if (windowKey === "custom" && end) params.end = end;
+        if (oppType) params.opportunity_type = oppType;
+        const list = await api.opportunities(params);
         setRows(list as Opportunity[]);
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e));
@@ -35,14 +62,52 @@ export default function Opportunities() {
         setLoading(false);
       }
     })();
-  }, [storeId]);
+  }, [storeId, productId, windowKey, start, end, oppType]);
+
+  const types = useMemo(() => Array.from(new Set(rows.map((o) => o.opportunity_type).filter(Boolean) as string[])).sort(), [rows]);
+
+  const persist = (p: Record<string, string>) => {
+    setFilterPrefs({ ...getFilterPrefs(), ...p });
+  };
+  const changeProduct = (v: string) => {
+    setProductId(v);
+    persist({ product_id: v });
+  };
+  const changeWindow = (v: string) => {
+    setWindowKey(v);
+    persist({ window: v });
+  };
 
   if (loading) return <AsyncState msg="加载中…" />;
   if (error) return <AsyncState msg={error} error />;
 
   return (
     <div>
-      <Topbar title="改进机会" subtitle="机会量化：影响面 × 严重度 × 频次 × 可解决性" />
+      <Topbar title="改进机会" subtitle="机会量化：影响面 × 严重度 × 频次 × 可解决性 × 退货率" />
+
+      <FilterBar
+        storeId={storeId}
+        productId={productId}
+        onProductId={changeProduct}
+        window={windowKey}
+        onWindow={changeWindow}
+        start={start}
+        end={end}
+        onStart={(v) => {
+          setStart(v);
+          persist({ start: v });
+        }}
+        onEnd={(v) => {
+          setEnd(v);
+          persist({ end: v });
+        }}
+        types={types}
+        opportunityType={oppType}
+        onOpportunityType={(v) => {
+          setOppType(v);
+          persist({ opportunity_type: v });
+        }}
+      />
 
       {rows.length === 0 ? (
         <AsyncState msg="暂无机会，请先运行机会量化" />
@@ -59,12 +124,14 @@ export default function Opportunities() {
                   <th className="py-2 pr-3 font-medium">优先级</th>
                   <th className="py-2 pr-3 font-medium">产品</th>
                   <th className="py-2 pr-3 font-medium">主题</th>
+                  <th className="py-2 pr-3 font-medium">类型</th>
                   <th className="py-2 pr-3 font-medium text-right">声量</th>
                   <th className="py-2 pr-3 font-medium text-right">影响面</th>
                   <th className="py-2 pr-3 font-medium text-right">严重度</th>
                   <th className="py-2 pr-3 font-medium text-right">频次</th>
                   <th className="py-2 pr-3 font-medium text-right">趋势</th>
                   <th className="py-2 pr-3 font-medium text-right">可解决性</th>
+                  <th className="py-2 pr-3 font-medium text-right">退货率因子</th>
                   <th className="py-2 font-medium text-right">总分</th>
                 </tr>
               </thead>
@@ -74,8 +141,17 @@ export default function Opportunities() {
                     <td className="py-2 pr-3">
                       <PriorityTag p={priorityOf(o.rank)} />
                     </td>
-                    <td className="py-2 pr-3 text-ink-2 max-w-[160px] truncate">{o.product_name || o.product_id}</td>
+                    <td className="py-2 pr-3 max-w-[160px] truncate">
+                      {o.product_id ? (
+                        <Link to={`/products/${encodeURIComponent(o.product_id)}`} className="text-ink-2 hover:text-primary" title={`查看商品 ${o.product_id}`}>
+                          {o.product_name || o.product_id}
+                        </Link>
+                      ) : (
+                        <span className="text-ink-2">{o.product_name || o.product_id}</span>
+                      )}
+                    </td>
                     <td className="py-2 pr-3 text-ink max-w-[220px] truncate">{o.topic_name}</td>
+                    <td className="py-2 pr-3 text-ink-3">{o.opportunity_type || "-"}</td>
                     <td className="py-2 pr-3 text-right font-semibold text-ink">{o.voice_count}</td>
                     <td className="py-2 pr-3 text-right text-ink-2">{fmt(o.impact_score)}</td>
                     <td className="py-2 pr-3 text-right text-ink-2">{fmt(o.severity_score)}</td>
@@ -85,6 +161,9 @@ export default function Opportunities() {
                       <span style={{ color: solvColor(o.solvability_score) }} className="font-semibold">
                         {fmt(o.solvability_score)}
                       </span>
+                    </td>
+                    <td className="py-2 pr-3 text-right text-ink-2">
+                      {o.return_rate_score == null ? "-" : `${(o.return_rate_score * 100).toFixed(1)}%`}
                     </td>
                     <td className="py-2 text-right font-bold text-primary">{fmt(o.opportunity_score)}</td>
                   </tr>
