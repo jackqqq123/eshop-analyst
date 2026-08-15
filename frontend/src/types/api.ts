@@ -355,3 +355,53 @@ export interface ReportDetail {
     closed_loop: { status_counts: Record<string, number>; task_effects: { task_title: string; status: string; baseline_metric: object; delta: number | null; data_source?: string }[] };
   };
 }
+
+// ---------- V2-M5 SKU×主题 退货归因 ----------
+
+export interface SkuTopicSku {
+  sku_name: string;
+  order_count: number;
+  refunded: number;
+  pending: number;
+  return_rate: number | null;
+  return_rate_with_pending: number | null;
+}
+
+export interface SkuTopicProduct {
+  product_id: string;
+  product_title: string;
+  order_total: number;
+  refunded: number;
+  pending: number;
+  return_rate: number | null;
+  return_rate_with_pending: number | null;
+  voice_count: number;
+  // 商品级主题声量（原声无颜色字段，SKU 级不可观测——诚实分层口径）
+  topic_voices: Record<string, number>;
+  skus: SkuTopicSku[];
+}
+
+export interface SkuTopicTopic {
+  id: number;
+  name: string;
+  category: string;
+  voice_count: number;
+  product_dist: Record<string, number>;
+}
+
+export interface SkuTopicReport {
+  window: { key: string; start: string | null; end: string | null };
+  overall: {
+    order_total: number;
+    refunded: number;
+    pending: number;
+    return_rate: number | null;
+    return_rate_with_pending: number | null;
+    voice_total: number;
+    complaint_count: number;
+    membership_total: number;
+    sku_with_orders: number;
+  };
+  topics: SkuTopicTopic[];
+  products: SkuTopicProduct[];
+}

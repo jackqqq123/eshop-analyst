@@ -97,6 +97,10 @@ export const api = {
   dataSchema: () => req<any>("/docs/data-schema"),
   openapiDoc: () => req<any>("/docs/openapi.json"),
 
+  // V2-M5 SKU×主题 退货归因报表
+  skuTopicReport: (params?: Record<string, string>) =>
+    req<any>(`/sku-topic/attribution${qs(params || {})}`),
+
   // V2-M2 F5 商品页
   products: (params?: Record<string, string>) =>
     req<any>(`/products${qs(params || {})}`),

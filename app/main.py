@@ -21,6 +21,7 @@ from app.api.routers import (
     product_settings,
     products,
     reports,
+    sku_topic,
     stores,
     suggestions,
     topics,
@@ -51,6 +52,8 @@ def create_app() -> FastAPI:
     # V2-M1 F3 数据录入
     app.include_router(imports.router)
     app.include_router(orders.router)
+    # V2-M5 SKU×主题 退货归因报表
+    app.include_router(sku_topic.router)
     app.include_router(dataflow.router)
     # V2-M2 F5 商品页
     app.include_router(products.router)

@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/layout/Sidebar";
 import Overview from "./pages/Overview";
 import Topics from "./pages/Topics";
+import SkuTopicReportPage from "./pages/SkuTopicReportPage";
 import Opportunities from "./pages/Opportunities";
 import ImprovementTracking from "./pages/ImprovementTracking";
 import Reports from "./pages/Reports";
@@ -23,6 +24,7 @@ export default function App() {
           <Route path="/" element={<Navigate to="/overview" replace />} />
           <Route path="/overview" element={<Overview />} />
           <Route path="/topics" element={<Topics />} />
+          <Route path="/sku-topic-report" element={<SkuTopicReportPage />} />
           <Route path="/opportunities" element={<Opportunities />} />
           <Route path="/suggestions" element={<ImprovementTracking defaultView="list" />} />
           <Route path="/improvement-tracking" element={<ImprovementTracking />} />
