@@ -12,12 +12,17 @@ from sqlalchemy import delete, func, select
 
 from app.clients.pg_client import eshop_pg_client_manager
 from app.models import (
+    OpportunityORM,
     OrderORM,
+    ProductORM,
     StoreAliasORM,
     StoreMemberORM,
     StoreORM,
+    TopicORM,
     VoiceORM,
 )
+from app.services.product_auto import ensure_products
+from app.services.store_scope import store_topic_ids
 
 router = APIRouter(prefix="/api", tags=["stores"])
 
@@ -179,7 +184,7 @@ async def delete_store(sid: int):
 
 @router.get("/stores/{sid}")
 async def get_store(sid: int):
-    """店铺详情：基本信息 + 统计 + 别名 + 成员"""
+    """店铺详情：基本信息 + 店内商品列表 + 该店改进机会聚合（V2-M2 F5 扩展）+ 别名 + 成员"""
     async with eshop_pg_client_manager.session_factory() as session:
         s = (await session.execute(select(StoreORM).where(StoreORM.id == sid))).scalar_one_or_none()
         if not s:
@@ -190,8 +195,59 @@ async def get_store(sid: int):
         members = (await session.execute(
             select(StoreMemberORM).where(StoreMemberORM.store_id == s.id)
         )).scalars().all()
+
+        # V2-M2 F5：店内商品列表（自动生成）+ 该店改进机会聚合
+        await ensure_products(session)
+        await session.commit()
+        products = (await session.execute(
+            select(ProductORM).where(ProductORM.store_id == s.store_id).order_by(ProductORM.id)
+        )).scalars().all()
+        topic_ids = await store_topic_ids(session, s.store_id)
+        opp_stmt = select(OpportunityORM)
+        if topic_ids:
+            opp_stmt = opp_stmt.where(OpportunityORM.topic_id.in_(topic_ids))
+        else:
+            opp_stmt = opp_stmt.where(False)
+        opp_rows = (await session.execute(
+            opp_stmt.order_by(OpportunityORM.opportunity_score.desc())
+        )).scalars().all()
+        opp_topic_ids = {o.topic_id for o in opp_rows if o.topic_id}
+        opp_topics = {}
+        if opp_topic_ids:
+            opp_topics = {t.id: t for t in (await session.execute(
+                select(TopicORM).where(TopicORM.id.in_(opp_topic_ids))
+            )).scalars().all()}
+        opportunities = [
+            {
+                "id": o.id,
+                "topic_id": o.topic_id,
+                "topic_name": opp_topics[o.topic_id].name if o.topic_id in opp_topics else None,
+                "topic_category": opp_topics[o.topic_id].taxonomy_category if o.topic_id in opp_topics else None,
+                "product_id": o.product_id,
+                "product_name": o.product_name,
+                "voice_count": o.voice_count,
+                "opportunity_score": float(o.opportunity_score or 0),
+                "share_pct": float(o.share_pct or 0),
+                "status": o.status,
+            }
+            for o in opp_rows
+        ]
     return {
         **_store_dict(s),
+        "products": [
+            {
+                "product_id": p.product_id,
+                "product_title": p.product_title,
+                "image_url": p.image_url,
+                "sales_count": p.sales_count,
+                "good_review_rate": float(p.good_review_rate) if p.good_review_rate is not None else None,
+                "return_rate": float(p.return_rate) if p.return_rate is not None else None,
+                "price_min": float(p.price_min) if p.price_min is not None else None,
+                "price_max": float(p.price_max) if p.price_max is not None else None,
+            }
+            for p in products
+        ],
+        "opportunities": opportunities,
         "aliases": [
             {"id": a.id, "alias": a.alias, "source": a.source, "confirmed": a.confirmed}
             for a in aliases

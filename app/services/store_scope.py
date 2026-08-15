@@ -32,3 +32,16 @@ async def store_product_ids(session: AsyncSession, store_id: str) -> set[str]:
         select(VoiceORM.product_id).where(VoiceORM.store_id == store_id).distinct()
     )
     return {r[0] for r in rows if r[0]}
+
+
+async def product_topic_ids(session: AsyncSession, product_id: str) -> set[int]:
+    """该商品下的主题 id 集合（V2-M2 F7，经 topic_memberships 关联 voices.product_id）"""
+    if not product_id:
+        return set()
+    rows = await session.execute(
+        select(TopicMembershipORM.topic_id)
+        .join(VoiceORM, VoiceORM.id == TopicMembershipORM.voice_id)
+        .where(VoiceORM.product_id == product_id)
+        .distinct()
+    )
+    return {r[0] for r in rows}

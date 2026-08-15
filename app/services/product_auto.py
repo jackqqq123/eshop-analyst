@@ -1,0 +1,133 @@
+"""商品页自动生成服务（V2-M2 F5）
+
+数据导入后每商品自动出页：从 voices（原声/评价星级）与 orders（订单/退货/价格区间）
+聚合常规字段 upsert 到 products 表。人工补充字段（specs/owner/notes）在冲突更新时保留。
+"""
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import OrderORM, ProductORM, VoiceORM
+
+
+def _json_safe(v):
+    return v
+
+
+async def ensure_products(session: AsyncSession) -> int:
+    """聚合生成/更新 products 常规字段，返回本次 upsert 条数"""
+    # voices 侧：商品基础信息 + 声量 + 原声日期跨度
+    vrows = (await session.execute(
+        select(
+            VoiceORM.product_id,
+            VoiceORM.store_id,
+            func.max(VoiceORM.product_title).label("title"),
+            func.max(VoiceORM.product_url).label("url"),
+            func.count().label("voice_count"),
+            func.min(VoiceORM.voice_date).label("v_min"),
+            func.max(VoiceORM.voice_date).label("v_max"),
+        )
+        .where(VoiceORM.product_id.isnot(None))
+        .group_by(VoiceORM.product_id, VoiceORM.store_id)
+    )).all()
+    vinfo: dict[str, dict] = {}
+    for r in vrows:
+        d = vinfo.setdefault(r[0], {})
+        d["store_id"] = r[1] or d.get("store_id")
+        d["title"] = r[2] or d.get("title")
+        d["url"] = r[3] or d.get("url")
+        d["voice_count"] = r[4]
+        d["v_min"] = r[5]
+        d["v_max"] = r[6]
+
+    # 评价星级 → 好评率（只统计有 star_rating 的评价类原声）
+    srows = (await session.execute(
+        select(
+            VoiceORM.product_id,
+            func.count().filter(VoiceORM.star_rating.isnot(None)).label("rated"),
+            func.count().filter(VoiceORM.star_rating >= 4).label("good"),
+        )
+        .where(VoiceORM.product_id.isnot(None))
+        .group_by(VoiceORM.product_id)
+    )).all()
+    star_info = {r[0]: (r[1], r[2]) for r in srows}
+
+    # orders 侧：销量/价格区间/退货率/订单日期跨度/主图链接
+    orows = (await session.execute(
+        select(
+            OrderORM.product_id,
+            OrderORM.store_id,
+            func.min(OrderORM.unit_price).label("p_min"),
+            func.max(OrderORM.unit_price).label("p_max"),
+            func.count().label("order_count"),
+            func.count().filter(OrderORM.refund_status == "refunded").label("refunded"),
+            func.min(OrderORM.order_date).label("o_min"),
+            func.max(OrderORM.order_date).label("o_max"),
+            func.max(OrderORM.raw_json.op("->>")("商品主图链接")).label("image_url"),
+        )
+        .where(OrderORM.product_id.isnot(None))
+        .group_by(OrderORM.product_id, OrderORM.store_id)
+    )).all()
+    oinfo: dict[str, dict] = {}
+    for r in orows:
+        d = oinfo.setdefault(r[0], {})
+        d["store_id"] = r[1] or d.get("store_id")
+        d["p_min"] = r[2]
+        d["p_max"] = r[3]
+        d["order_count"] = r[4]
+        d["refunded"] = r[5]
+        d["o_min"] = r[6]
+        d["o_max"] = r[7]
+        d["image_url"] = r[8] or d.get("image_url")
+
+    pids = set(vinfo) | set(oinfo)
+    records = []
+    for pid in pids:
+        v = vinfo.get(pid, {})
+        o = oinfo.get(pid, {})
+        rated, good = star_info.get(pid, (0, 0))
+        return_rate = round((o.get("refunded") or 0) / o.get("order_count") * 100, 2) if o.get("order_count") else None
+        good_rate = round(good / rated * 100, 2) if rated else None
+        order_count = o.get("order_count") or 0
+        # 统计跨度：voices.voice_date(datetime) 与 orders.order_date(date) 统一到 date 再取 min/max
+        _dates = [d for d in (o.get("o_min"), o.get("o_max"), v.get("v_min"), v.get("v_max")) if d]
+        _days = [d.date() if hasattr(d, "date") else d for d in _dates]
+        stats_start = min(_days) if _days else None
+        stats_end = max(_days) if _days else None
+        records.append({
+            "product_id": pid,
+            "store_id": v.get("store_id") or o.get("store_id"),
+            "product_title": v.get("title"),
+            "product_url": v.get("url"),
+            "image_url": o.get("image_url"),
+            "price_min": o.get("p_min"),
+            "price_max": o.get("p_max"),
+            "sales_count": order_count,
+            "good_review_rate": good_rate,
+            "return_rate": return_rate,
+            "stats_start": stats_start,
+            "stats_end": stats_end,
+        })
+
+    if not records:
+        return 0
+    stmt = pg_insert(ProductORM).values(records)
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["product_id"],
+        set_={
+            "store_id": stmt.excluded.store_id,
+            "product_title": stmt.excluded.product_title,
+            "product_url": stmt.excluded.product_url,
+            "image_url": stmt.excluded.image_url,
+            "price_min": stmt.excluded.price_min,
+            "price_max": stmt.excluded.price_max,
+            "sales_count": stmt.excluded.sales_count,
+            "good_review_rate": stmt.excluded.good_review_rate,
+            "return_rate": stmt.excluded.return_rate,
+            "stats_start": stmt.excluded.stats_start,
+            "stats_end": stmt.excluded.stats_end,
+        },
+    )
+    result = await session.execute(stmt)
+    return int(result.rowcount or 0)

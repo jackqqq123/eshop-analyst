@@ -5,6 +5,7 @@ from app.models.closed_loop import ClosedLoopTaskORM, TaskMetricORM
 from app.models.import_template import ImportTemplateORM
 from app.models.opportunity import OpportunityORM
 from app.models.order import OrderORM
+from app.models.product import ProductORM
 from app.models.report import ReportSnapshotORM
 from app.models.source import SourceORM
 from app.models.store import StoreAliasORM, StoreMemberORM, StoreORM
@@ -27,5 +28,6 @@ __all__ = [
     "StoreMemberORM",
     "StoreAliasORM",
     "OrderORM",
+    "ProductORM",
     "ImportTemplateORM",
 ]

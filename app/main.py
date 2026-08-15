@@ -15,6 +15,7 @@ from app.api.routers import (
     meta,
     opportunities,
     orders,
+    products,
     reports,
     stores,
     suggestions,
@@ -47,6 +48,8 @@ def create_app() -> FastAPI:
     app.include_router(imports.router)
     app.include_router(orders.router)
     app.include_router(dataflow.router)
+    # V2-M2 F5 商品页
+    app.include_router(products.router)
     # V2-M1 F4 技术文档
     app.include_router(docs.router)
 
