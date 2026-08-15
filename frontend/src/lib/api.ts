@@ -35,9 +35,15 @@ export const api = {
         typeof params === "string" ? qs({ store_id: params, product_id: productId }) : qs(params || {})
       }`,
     ),
+  // V2-M6 机会跟踪：创建草稿建议并进入改进跟踪
+  trackOpportunity: (oid: number) =>
+    req<any>(`/opportunities/${oid}/track`, { method: "POST" }),
   // V2-M3 F8：兼容旧签名（传 string=store_id），新签名传参数对象（分页/搜索/筛选）
   suggestions: (params?: Record<string, string | number> | string) =>
     req<any>(`/suggestions${typeof params === "string" ? qs({ store_id: params }) : qs(params as any)}`),
+  suggestion: (id: number) => req<any>(`/suggestions/${id}`),
+  suggestionTrend: (id: number, days?: number) =>
+    req<any>(`/suggestions/${id}/trend${days ? `?days=${days}` : ""}`),
   updateSuggestion: (id: number, body: any) =>
     req<any>(`/suggestions/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   confirmSuggestion: (id: number) =>

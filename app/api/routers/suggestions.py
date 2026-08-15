@@ -9,12 +9,12 @@ V2-M3 F8：
 
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 
 from app.clients.pg_client import eshop_pg_client_manager
-from app.models import ClosedLoopTaskORM, SuggestionORM
+from app.models import ClosedLoopTaskORM, SuggestionORM, TopicMembershipORM, TopicORM, VoiceORM
 from app.services.store_scope import store_product_ids, store_topic_ids
 
 router = APIRouter(prefix="/api", tags=["suggestions"])
@@ -25,6 +25,76 @@ SUG_STATUS_TASK = {
     "implemented": "done",
     "closed": "verified",
 }
+
+
+@router.get("/suggestions/{sid}/trend")
+async def suggestion_trend(sid: int, days: int = Query(60, ge=1, le=365)):
+    """建议效果曲线：从跟踪日（suggestion.created_at）起，关联主题每日声量占比趋势。
+
+    数据源为真实 voices（非 demo）：该主题每日原声数 / 全站每日原声数 × 100。
+    无主题或无原声时返回空 points。
+    """
+    async with eshop_pg_client_manager.session_factory() as session:
+        o = (await session.execute(
+            select(SuggestionORM).where(SuggestionORM.id == sid)
+        )).scalar_one_or_none()
+        if not o:
+            raise HTTPException(404, "建议不存在")
+
+        topic_id = o.topic_id
+        tracked_at = o.created_at.date() if o.created_at else None
+        topic = None
+        if topic_id:
+            topic = (await session.execute(
+                select(TopicORM).where(TopicORM.id == topic_id)
+            )).scalar_one_or_none()
+
+        # 全站每日原声总数（按日期分组，避免按时间戳分组导致 count=1）
+        total_rows = (await session.execute(
+            select(func.date(VoiceORM.voice_date), func.count(VoiceORM.id))
+            .group_by(func.date(VoiceORM.voice_date))
+        )).all()
+        total_by_day = {d.isoformat(): n for d, n in total_rows if d}
+        # 该主题每日原声数
+        topic_daily: dict[str, int] = {}
+        if topic_id:
+            topic_rows = (await session.execute(
+                select(func.date(VoiceORM.voice_date), func.count(VoiceORM.id))
+                .join(TopicMembershipORM, TopicMembershipORM.voice_id == VoiceORM.id)
+                .where(TopicMembershipORM.topic_id == topic_id)
+                .group_by(func.date(VoiceORM.voice_date))
+            )).all()
+            topic_daily = {d.isoformat(): n for d, n in topic_rows if d}
+
+    days_sorted = sorted(set(total_by_day) | set(topic_daily))
+    # 从跟踪日起截取；跟踪日后无原声（如跟踪日太新）则回退到该主题有数据的起始日，保证曲线有内容
+    cut = tracked_at.isoformat() if tracked_at else None
+    if cut:
+        window = [d for d in days_sorted if d >= cut]
+        if not any(topic_daily.get(d, 0) for d in window):
+            window = [d for d in days_sorted if topic_daily.get(d, 0)]
+        days_sorted = window
+    days_sorted = days_sorted[-days:]
+
+    points = []
+    for d in days_sorted:
+        total = total_by_day.get(d, 0)
+        cnt = topic_daily.get(d, 0)
+        points.append({
+            "date": d,
+            "count": cnt,
+            "total": total,
+            "share_pct": round(cnt / total * 100, 2) if total else 0,
+        })
+
+    return {
+        "suggestion_id": sid,
+        "title": o.title,
+        "topic_id": topic_id,
+        "topic_name": topic.name if topic else None,
+        "tracked_at": tracked_at.isoformat() if tracked_at else None,
+        "points": points,
+    }
 
 
 def _to_dict(o):
@@ -91,7 +161,7 @@ async def list_suggestions(
     product_id: Optional[str] = None,
     q: Optional[str] = None,
     page: Optional[int] = Query(None, ge=1),
-    page_size: int = Query(20, ge=1, le=100),
+    page_size: int = Query(20, ge=1, le=500),
 ):
     async with eshop_pg_client_manager.session_factory() as session:
         stmt = select(SuggestionORM)
@@ -131,6 +201,18 @@ async def list_suggestions(
     if page is None:
         return items  # 向后兼容：不传 page 返回数组
     return {"total": total, "page": page, "page_size": page_size, "items": items}
+
+
+@router.get("/suggestions/{sid}")
+async def get_suggestion(sid: int):
+    """单条建议详情（改进机会「跟踪」打开状态流转模态框用）"""
+    async with eshop_pg_client_manager.session_factory() as session:
+        o = (await session.execute(
+            select(SuggestionORM).where(SuggestionORM.id == sid)
+        )).scalar_one_or_none()
+        if not o:
+            raise HTTPException(404, "建议不存在")
+        return _to_dict(o)
 
 
 @router.put("/suggestions/{sid}")

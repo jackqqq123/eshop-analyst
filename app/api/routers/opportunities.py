@@ -2,18 +2,18 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select
 
 from app.clients.pg_client import eshop_pg_client_manager
-from app.models import OpportunityORM, TopicMembershipORM, TopicORM, VoiceORM
+from app.models import OpportunityORM, SuggestionORM, TopicMembershipORM, TopicORM, VoiceORM
 from app.services.store_scope import store_topic_ids
 from app.services.window import data_reference_date, dt_end, dt_start, resolve_window
 
 router = APIRouter(prefix="/api", tags=["opportunities"])
 
 
-def _to_dict(o, topic_name=None):
+def _to_dict(o, topic_name=None, suggestion_id=None, suggestion_status=None):
     return {
         "id": o.id,
         "topic_id": o.topic_id,
@@ -33,6 +33,9 @@ def _to_dict(o, topic_name=None):
         "opportunity_score": float(o.opportunity_score or 0),
         "rank": o.rank,
         "status": o.status,
+        # V2-M6 机会跟踪：关联建议（opportunity_id 关联；无则 None，前端显示「跟踪」按钮）
+        "suggestion_id": suggestion_id,
+        "suggestion_status": suggestion_status,
     }
 
 
@@ -86,7 +89,23 @@ async def list_opportunities(
         topics = {t.id: t for t in (await session.execute(
             select(TopicORM).where(TopicORM.id.in_(topic_ids)) if topic_ids else select(TopicORM).where(False)
         )).scalars().all()} if topic_ids else {}
-    return [_to_dict(o, topics.get(o.topic_id).name if o.topic_id in topics else None) for o in rows]
+        # 机会跟踪：拉取关联建议（opportunity_id 关联），供前端显示状态/打开模态框
+        opp_ids = [o.id for o in rows]
+        sug_by_opp = {}
+        if opp_ids:
+            sug_rows = (await session.execute(
+                select(SuggestionORM).where(SuggestionORM.opportunity_id.in_(opp_ids))
+            )).scalars().all()
+            sug_by_opp = {s.opportunity_id: s for s in sug_rows if s.opportunity_id}
+    return [
+        _to_dict(
+            o,
+            topics.get(o.topic_id).name if o.topic_id in topics else None,
+            suggestion_id=sug_by_opp[o.id].id if o.id in sug_by_opp else None,
+            suggestion_status=sug_by_opp[o.id].status if o.id in sug_by_opp else None,
+        )
+        for o in rows
+    ]
 
 
 @router.get("/opportunities/{oid}")
@@ -112,3 +131,83 @@ async def get_opportunity(oid: int):
             "representative_text": topic.representative_text,
         }
     return d
+
+
+def _track_priority(score: float) -> str:
+    """机会分 → 跟踪草稿建议优先级（与 priority_from_score 口径一致）"""
+    if score >= 70:
+        return "P0"
+    if score >= 40:
+        return "P1"
+    return "P2"
+
+
+@router.post("/opportunities/{oid}/track")
+async def track_opportunity(oid: int):
+    """为改进机会创建跟踪草稿建议（机会明细「跟踪」按钮）。
+
+    - 本地确定性生成（不调 LLM，避免点一次等一次外部 API），source=manual
+    - 若该机会已有关联建议则不重复创建，返回已存在的
+    - 写入后进入改进跟踪列表（suggestions）
+    """
+    from datetime import datetime
+
+    async with eshop_pg_client_manager.session_factory() as session:
+        o = (await session.execute(
+            select(OpportunityORM).where(OpportunityORM.id == oid)
+        )).scalar_one_or_none()
+        if not o:
+            raise HTTPException(404, "机会不存在")
+
+        # 已跟踪：返回已存在建议
+        existing = (await session.execute(
+            select(SuggestionORM).where(SuggestionORM.opportunity_id == o.id)
+        )).scalar_one_or_none()
+        if existing:
+            return {
+                "created": False,
+                "suggestion_id": existing.id,
+                "suggestion_status": existing.status,
+            }
+
+        topic = None
+        if o.topic_id:
+            topic = (await session.execute(
+                select(TopicORM).where(TopicORM.id == o.topic_id)
+            )).scalar_one_or_none()
+
+        topic_name = topic.name if topic else "待归因主题"
+        reps = (topic.representative_text or [])[:5] if topic else []
+        evidence_voice_ids = [r.get("voice_id") for r in reps if r.get("voice_id")]
+        evidence_texts = [{"voice_id": r.get("voice_id"), "text": r.get("text", "")} for r in reps if r.get("voice_id")]
+        kws = "、".join(k.get("word", "") for k in (topic.keywords or []) if topic) or ""
+        score = float(o.opportunity_score or 0)
+        priority = _track_priority(score)
+
+        sug = SuggestionORM(
+            opportunity_id=o.id,
+            topic_id=o.topic_id,
+            product_id=o.product_id,
+            title=f"【跟踪】{topic_name}",
+            problem_desc=f"聚类发现「{topic_name}」相关改进机会（机会分 {score:.1f}）。" + (f"关键词：{kws}。" if kws else ""),
+            root_cause_hypothesis="【假设】待结合代表原声进一步确认根因",
+            measures=["待补充具体改进措施"],
+            expected_benefit="待评估（机会分量化后补充预期收益）",
+            evidence_voice_ids=evidence_voice_ids,
+            evidence_texts=evidence_texts,
+            involved_departments=["品控", "研发"],
+            priority=priority,
+            status="draft",
+            source="manual",
+            is_human_edited=True,
+            edited_at=datetime.now(),
+        )
+        session.add(sug)
+        await session.commit()
+        await session.refresh(sug)
+
+        return {
+            "created": True,
+            "suggestion_id": sug.id,
+            "suggestion_status": sug.status,
+        }

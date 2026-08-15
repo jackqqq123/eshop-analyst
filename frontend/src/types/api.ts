@@ -57,6 +57,9 @@ export interface Opportunity {
   opportunity_type: string | null;
   opportunity_score: number;
   rank: number;
+  // V2-M6 机会跟踪：关联建议
+  suggestion_id?: number | null;
+  suggestion_status?: string | null;
 }
 
 // ---------- V2-M2 F5 商品页 ----------

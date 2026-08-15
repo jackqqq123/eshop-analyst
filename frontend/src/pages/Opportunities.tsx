@@ -1,17 +1,21 @@
-/** 改进机会页：优先级矩阵散点 + 机会明细表（V2-M2 F7：退货率维度 + 筛选 localStorage + 商品跳转） */
+/** 改进机会页：优先级矩阵散点 + 机会明细表（V2-M2 F7：退货率维度 + 筛选 localStorage + 商品跳转）
+ * V2-M6：机会明细加「跟踪」列 —— 无建议显示「跟踪」按钮创建草稿建议；已跟踪显示状态，点击打开状态流转模态框
+ */
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { Plus, Loader2 } from "lucide-react";
 import type * as echarts from "echarts";
 import { api } from "../lib/api";
-import type { Opportunity } from "../types/api";
-import { Card, PriorityTag } from "../components/ui";
+import type { Opportunity, Suggestion } from "../types/api";
+import { Card, PriorityTag, StatusTag } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import EChart from "../components/charts/EChart";
 import Topbar from "../components/layout/Topbar";
 import { useStoreId } from "../lib/storeFilter";
 import { getFilterPrefs, setFilterPrefs } from "../lib/filterPrefs";
 import FilterBar from "../components/filters/FilterBar";
+import { SuggestionModal } from "./ImprovementTracking";
 import { COLORS, solvColor } from "../lib/chartColors";
 
 function priorityOf(rank: number | null | undefined): "P0" | "P1" | "P2" {
@@ -26,6 +30,11 @@ export default function Opportunities() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const storeId = useStoreId();
+
+  // V2-M6 跟踪：正在创建的机会 id / 待打开的模态框建议
+  const [trackingId, setTrackingId] = useState<number | null>(null);
+  const [modalSug, setModalSug] = useState<Suggestion | null>(null);
+  const [modalLoading, setModalLoading] = useState(false);
 
   // 筛选偏好（localStorage 回访保留）
   const [productId, setProductId] = useState("");
@@ -43,26 +52,28 @@ export default function Opportunities() {
     setOppType(prefs.opportunity_type || "");
   }, []);
 
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const params: Record<string, string> = { store_id: storeId };
-        if (productId) params.product_id = productId;
-        if (windowKey) params.window = windowKey;
-        if (windowKey === "custom" && start) params.start = start;
-        if (windowKey === "custom" && end) params.end = end;
-        if (oppType) params.opportunity_type = oppType;
-        const list = await api.opportunities(params);
-        setRows(list as Opportunity[]);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const params: Record<string, string> = { store_id: storeId };
+      if (productId) params.product_id = productId;
+      if (windowKey) params.window = windowKey;
+      if (windowKey === "custom" && start) params.start = start;
+      if (windowKey === "custom" && end) params.end = end;
+      if (oppType) params.opportunity_type = oppType;
+      const list = await api.opportunities(params);
+      setRows(list as Opportunity[]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
   }, [storeId, productId, windowKey, start, end, oppType]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const types = useMemo(() => Array.from(new Set(rows.map((o) => o.opportunity_type).filter(Boolean) as string[])).sort(), [rows]);
 
@@ -76,6 +87,43 @@ export default function Opportunities() {
   const changeWindow = (v: string) => {
     setWindowKey(v);
     persist({ window: v });
+  };
+
+  /** 点击「跟踪」：为机会创建草稿建议 */
+  const handleTrack = async (o: Opportunity) => {
+    setTrackingId(o.id);
+    try {
+      const r = await api.trackOpportunity(o.id);
+      if (r?.suggestion_id) {
+        // 打开模态框
+        setModalLoading(true);
+        try {
+          const sug = await api.suggestion(r.suggestion_id);
+          setModalSug(sug as Suggestion);
+        } finally {
+          setModalLoading(false);
+        }
+      }
+      await load();
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e));
+    } finally {
+      setTrackingId(null);
+    }
+  };
+
+  /** 点击已跟踪状态：打开模态框 */
+  const handleOpenSuggestion = async (o: Opportunity) => {
+    if (!o.suggestion_id) return;
+    setModalLoading(true);
+    try {
+      const sug = await api.suggestion(o.suggestion_id);
+      setModalSug(sug as Suggestion);
+    } catch (e) {
+      alert(e instanceof Error ? e.message : String(e));
+    } finally {
+      setModalLoading(false);
+    }
   };
 
   if (loading) return <AsyncState msg="加载中…" />;
@@ -132,7 +180,8 @@ export default function Opportunities() {
                   <th className="py-2 pr-3 font-medium text-right">趋势</th>
                   <th className="py-2 pr-3 font-medium text-right">可解决性</th>
                   <th className="py-2 pr-3 font-medium text-right">退货率因子</th>
-                  <th className="py-2 font-medium text-right">总分</th>
+                  <th className="py-2 pr-3 font-medium text-right">总分</th>
+                  <th className="py-2 font-medium text-center">跟踪</th>
                 </tr>
               </thead>
               <tbody>
@@ -166,6 +215,27 @@ export default function Opportunities() {
                       {o.return_rate_score == null ? "-" : `${(o.return_rate_score * 100).toFixed(1)}%`}
                     </td>
                     <td className="py-2 text-right font-bold text-primary">{fmt(o.opportunity_score)}</td>
+                    <td className="py-2 text-center">
+                      {o.suggestion_id ? (
+                        <button
+                          onClick={() => handleOpenSuggestion(o)}
+                          className="inline-flex items-center gap-1 text-primary hover:underline whitespace-nowrap"
+                          title="点击打开建议详情 / 状态流转"
+                        >
+                          <StatusTag s={o.suggestion_status || "draft"} />
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleTrack(o)}
+                          disabled={trackingId === o.id}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-primary text-primary text-[11px] hover:bg-primary hover:text-white disabled:opacity-50"
+                          title="添加到改进跟踪列表"
+                        >
+                          {trackingId === o.id ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
+                          跟踪
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -173,6 +243,18 @@ export default function Opportunities() {
           </Card>
         </div>
       )}
+
+      {modalSug && (
+        <SuggestionModal
+          sug={modalSug}
+          onClose={() => setModalSug(null)}
+          onSaved={async () => {
+            setModalSug(null);
+            await load();
+          }}
+        />
+      )}
+      {modalLoading && <div className="fixed inset-0 z-50 bg-black/20 flex items-center justify-center"><AsyncState msg="加载建议详情…" /></div>}
     </div>
   );
 }
