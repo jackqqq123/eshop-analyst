@@ -1,0 +1,25 @@
+.venv
+.git
+.git.backup-secret-cleanup
+.claude
+__pycache__
+*.pyc
+# 密钥不烘焙进镜像：运行时由 compose env_file 注入，load_dotenv 不覆盖已存在 env var
+.env
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/embeddings
+data/clusters
+data/exports
+data/backend.log
+data/uvicorn.log
+backend.log
+frontend.log
+frontend
+design
+docs
+plans
+deploy
+*.egg-info

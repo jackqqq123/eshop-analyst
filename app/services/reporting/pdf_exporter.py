@@ -21,7 +21,13 @@ def _register_font():
     global _registered
     if _registered:
         return
-    candidates = [r"C:\Windows\Fonts\msyh.ttc", r"C:\Windows\Fonts\simhei.ttf"]
+    candidates = [
+        r"C:\Windows\Fonts\msyh.ttc",
+        r"C:\Windows\Fonts\simhei.ttf",
+        # Linux：wqy-microhei 是 TrueType 轮廓（reportlab 可解析）；
+        # Noto CJK 是 CFF/PostScript 轮廓，reportlab 不支持，仅 matplotlib 可用
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    ]
     for p in candidates:
         if Path(p).exists():
             pdfmetrics.registerFont(TTFont(_FONT, p, subfontIndex=0))

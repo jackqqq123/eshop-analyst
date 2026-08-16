@@ -13,11 +13,20 @@ import asyncio
 import ssl
 import urllib.request
 
-from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy import case, cast, func, select, String
+from sqlalchemy.dialects.postgresql import insert as _pg_insert
+from sqlalchemy.dialects.sqlite import insert as _sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.conf.app_config import app_config
 from app.models import OrderORM, ProductORM, VoiceORM
+
+# 按方言选 upsert：PG 用 postgresql.insert，SQLite 用 sqlite.insert（接口一致）
+_insert = (
+    _pg_insert
+    if (app_config.db_eshop.type or "sqlite").lower() != "sqlite"
+    else _sqlite_insert
+)
 
 # 主图 URL 探活缓存：url -> bool（是否 200），避免每次 API 请求重复探测
 _IMG_LIVE_CACHE: dict[str, bool] = {}
@@ -94,11 +103,12 @@ async def ensure_products(session: AsyncSession) -> int:
         d["v_max"] = r[6]
 
     # 评价星级 → 好评率（只统计有 star_rating 的评价类原声）
+    # 用条件聚合替代 PG 的 FILTER 子句（SQLite 不支持 func.count().filter）
     srows = (await session.execute(
         select(
             VoiceORM.product_id,
-            func.count().filter(VoiceORM.star_rating.isnot(None)).label("rated"),
-            func.count().filter(VoiceORM.star_rating >= 4).label("good"),
+            func.count(case((VoiceORM.star_rating.isnot(None), 1))).label("rated"),
+            func.count(case((VoiceORM.star_rating >= 4, 1))).label("good"),
         )
         .where(VoiceORM.product_id.isnot(None))
         .group_by(VoiceORM.product_id)
@@ -113,10 +123,19 @@ async def ensure_products(session: AsyncSession) -> int:
             func.min(OrderORM.unit_price).label("p_min"),
             func.max(OrderORM.unit_price).label("p_max"),
             func.count().label("order_count"),
-            func.count().filter(OrderORM.refund_status == "refunded").label("refunded"),
+            func.count(case((OrderORM.refund_status == "refunded", 1))).label("refunded"),
             func.min(OrderORM.order_date).label("o_min"),
             func.max(OrderORM.order_date).label("o_max"),
-            func.max(OrderORM.raw_json.op("->>")("商品主图链接")).label("image_url"),
+            func.max(
+                # 主图链接：PG 用 raw_json->>'商品主图链接'；SQLite 用 json_extract
+                # 注意 cast(String)：raw_json 是 JSON 列，json_extract/->> 结果继承 JSON 类型，
+                # 会让 SQLAlchemy 对普通字符串做 json.loads 而失败。
+                cast(case(
+                    ((app_config.db_eshop.type or "sqlite").lower() == "sqlite",
+                     func.json_extract(OrderORM.raw_json, "$.商品主图链接")),
+                    else_=OrderORM.raw_json.op("->>")("商品主图链接"),
+                ), String)
+            ).label("image_url"),
         )
         .where(OrderORM.product_id.isnot(None))
         .group_by(OrderORM.product_id, OrderORM.store_id)
@@ -172,7 +191,7 @@ async def ensure_products(session: AsyncSession) -> int:
     existing = {r[0]: r[1] for r in existing_rows}
     await _probe_image_urls(records, existing)
 
-    stmt = pg_insert(ProductORM).values(records)
+    stmt = _insert(ProductORM).values(records)
     stmt = stmt.on_conflict_do_update(
         index_elements=["product_id"],
         set_={

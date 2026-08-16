@@ -1,0 +1,20 @@
+# eshop-analyst 服务器部署：单 app 容器（sqlite 模式，Qdrant 关闭）
+# 用法：cd /srv/eshop && docker-compose up -d
+# 环境变量从 /srv/eshop/.env 注入（LLM_API_KEY 等，不入 git）。
+version: "3.7"
+
+services:
+  app:
+    build: /srv/eshop/app
+    container_name: eshop-app
+    restart: unless-stopped
+    # host 网络：app_config.yaml 硬编码 PG/Qdrant 为 127.0.0.1；sqlite 模式无需它们，
+    # 但 host 网络让 uvicorn 的 127.0.0.1:8076 即宿主机 loopback，nginx 直接可达。
+    network_mode: host
+    environment:
+      - DB_TYPE=sqlite
+      - QDRANT_ENABLED=false
+      - LLM_API_KEY=${LLM_API_KEY}
+    volumes:
+      # 数据持久化：eshop.db + 导出文件 + raw CSV
+      - /srv/eshop/data:/app/data

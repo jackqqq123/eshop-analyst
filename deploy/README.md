@@ -1,0 +1,68 @@
+# eshop-analyst 服务器部署说明
+
+## 架构
+
+```
+外网浏览器 → nginx(8.138.242.82:6010) → 静态 SPA /eshop-analyst/app/
+                                        └── /api/* → 127.0.0.1:8076 (eshop-app 容器, host 网络)
+                                                             └── SQLite /srv/eshop/data/eshop.db
+```
+
+- 单一 `eshop-app` 容器（python:3.11-slim，uvicorn 单 worker），sqlite 模式，Qdrant 关闭。
+- 数据文件持久化在 `/srv/eshop/data/`（挂载卷），重建只需删 `eshop.db` 重灌。
+- LLM（DeepSeek）走外网 API，key 在 `/srv/eshop/.env`。
+
+## 目录
+
+| 路径 | 内容 |
+|---|---|
+| `/srv/eshop/docker-compose.yml` | compose（唯一入口） |
+| `/srv/eshop/app/` | 应用代码 + Dockerfile + .dockerignore |
+| `/srv/eshop/data/` | 数据卷：eshop.db / raw CSVs / exports / embeddings |
+| `/srv/eshop/.env` | 密钥：LLM_API_KEY（不入 git） |
+| `/srv/eshop/backups/` | 部署备份（eshop.db 快照等） |
+
+## 常用操作
+
+```bash
+# 启动 / 重启
+cd /srv/eshop && docker-compose up -d
+cd /srv/eshop && docker-compose restart
+
+# 查看日志
+docker logs -f eshop-app
+
+# 健康检查（服务器本机）
+curl -s http://127.0.0.1:8076/api/health
+
+# 重建数据（清空重灌，幂等）
+docker exec eshop-app python -m scripts.init_db           # 建表
+docker exec eshop-app python -m scripts.load_voice_data   # 灌原声
+docker exec eshop-app python -m scripts.run_opportunities
+docker exec eshop-app python -m scripts.run_suggestions --limit 8
+docker exec eshop-app python -m scripts.migrate_v2_m1
+docker exec eshop-app python -m scripts.import_order_data
+
+# 停止（保留数据卷）
+cd /srv/eshop && docker-compose down
+```
+
+> 聚类（`run_clustering`，需 torch）在**本地**跑完后把 `data/eshop.db` 上传，避免服务器 1.7GB RAM 跑 torch。
+> 镜像内不装 torch/sentence-transformers，运行服务不加载模型。
+
+## 中文字体（报表导出）
+
+两种字体都装在镜像里，各司其职：
+- **fonts-noto-cjk**（CFF 轮廓）→ matplotlib 图表（`charts.py` 的 `_CN_FONT_CANDIDATES`）
+- **fonts-wqy-microhei**（TrueType 轮廓）→ reportlab PDF（`pdf_exporter.py`，Noto CJK 是 CFF，
+  reportlab 不支持，必须用 wqy）
+
+改字体路径在 `app/services/reporting/charts.py` + `pdf_exporter.py` 的候选列表。
+
+## 回滚（切回本机隧道后端）
+
+```bash
+# nginx 恢复旧反代（proxy_pass 22.22.22.170:8076）
+cp /root/nginx-eshop.bak-20260816 /etc/nginx/sites-enabled/<site.conf>
+nginx -t && systemctl reload nginx
+```

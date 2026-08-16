@@ -7,14 +7,15 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-# 中文字体（Windows Microsoft YaHei）
+# 中文字体（Windows Microsoft YaHei / Linux Noto CJK）
 _CN_FONT_CANDIDATES = [
     r"C:\Windows\Fonts\msyh.ttc",
     r"C:\Windows\Fonts\msyhbd.ttc",
     r"C:\Windows\Fonts\simhei.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
 ]
 
-plt.rcParams["font.sans-serif"] = ["Microsoft YaHei"]
+plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "Noto Sans CJK SC"]
 plt.rcParams["axes.unicode_minus"] = False
 
 
