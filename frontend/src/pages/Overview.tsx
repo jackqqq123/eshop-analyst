@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type * as echarts from "echarts";
+import { Mic2, AlertTriangle, Percent, Tags, Lightbulb, BadgeCheck } from "lucide-react";
 import { api } from "../lib/api";
 import type { Overview as OverviewData, MetricsOverview } from "../types/api";
-import { Card, KpiCard } from "../components/ui";
+import { Card, KpiCard, Badge } from "../components/ui";
 import { AsyncState } from "../components/ui/AsyncState";
 import EChart from "../components/charts/EChart";
 import Topbar from "../components/layout/Topbar";
@@ -61,22 +62,23 @@ export default function Overview() {
     <div>
       <Topbar title="客户原声概览" subtitle="跨渠道客户反馈声量 / 投诉 / 主题分布一览" />
 
-      {/* KPI 行 */}
-      <div className="grid grid-cols-6 gap-3 px-6 pt-5">
-        <KpiCard label="总原声" value={data.total.toLocaleString()} sub="全部渠道原声数" tone="blue" />
-        <KpiCard label="投诉数" value={data.complaint_count.toLocaleString()} sub="问题类原声" tone="neg" />
-        <KpiCard label="投诉占比" value={`${data.complaint_share}%`} sub="投诉 / 总原声" />
-        <KpiCard label="主题数" value={data.topics_count} sub="聚类主题" />
-        <KpiCard label="改进建议" value={data.suggestions_count} sub="LLM 生成建议" tone="pos" />
+      {/* KPI 行：来源徽标标识数据口径 */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 px-4 lg:px-6 pt-5">
+        <KpiCard label="总原声" value={data.total.toLocaleString()} sub="全部渠道原声数" tone="blue" icon={<Mic2 size={13} />} />
+        <KpiCard label="投诉数" value={data.complaint_count.toLocaleString()} sub="问题类原声" tone="neg" icon={<AlertTriangle size={13} />} />
+        <KpiCard label="投诉占比" value={`${data.complaint_share}%`} sub="投诉 / 总原声" icon={<Percent size={13} />} />
+        <KpiCard label="主题数" value={data.topics_count} sub="聚类主题" tone="brand" icon={<Tags size={13} />} />
+        <KpiCard label="改进建议" value={data.suggestions_count} sub="LLM 生成建议" tone="pos" icon={<Lightbulb size={13} />} />
         <KpiCard
           label="闭环完成率"
           value={`${closedRate}%`}
           sub={`${data.closed_loop_done} / ${data.closed_loop_total} 任务完成`}
+          icon={<BadgeCheck size={13} />}
         />
       </div>
 
       {/* V2-M2 F6 体验度量 KPI（评价维度无数据时隐藏，仅保留退货率） */}
-      <div className={`grid ${hasReview ? "grid-cols-5" : "grid-cols-2"} gap-3 px-6 pt-3`}>
+      <div className={`grid ${hasReview ? "grid-cols-2 md:grid-cols-5" : "grid-cols-2"} gap-3 px-4 lg:px-6 pt-3`}>
         {hasReview && (
           <>
             <KpiCard
@@ -111,14 +113,21 @@ export default function Overview() {
         />
       </div>
 
+      {/* 数据来源徽标（数据诚实约束） */}
+      <div className="flex flex-wrap items-center gap-2 px-4 lg:px-6 pt-3">
+        <Badge tone="blue">真实 · 原声/订单</Badge>
+        <Badge tone="amber">演示 · 效果曲线</Badge>
+        <span className="text-[11px] text-ink-3">口径：退货率 = 退款成功 / 订单总数</span>
+      </div>
+
       {/* Top10 + 品类声量 */}
-      <div className="grid grid-cols-12 gap-3 px-6 pt-3">
-        <div className="col-span-8">
+      <div className="grid grid-cols-12 gap-3 px-4 lg:px-6 pt-3">
+        <div className="col-span-12 lg:col-span-8">
           <Card title="Top10 反馈类型" hint="按声量降序">
             <EChart height={340} option={top10Option(top)} />
           </Card>
         </div>
-        <div className="col-span-4">
+        <div className="col-span-12 lg:col-span-4">
           <Card title="品类声量分布" hint="各品类原声占比">
             <EChart height={340} option={productDonut(data.per_product)} />
           </Card>
@@ -126,13 +135,13 @@ export default function Overview() {
       </div>
 
       {/* 情感分布 + 每日趋势 */}
-      <div className="grid grid-cols-12 gap-3 px-6 pt-3 pb-6">
-        <div className="col-span-4">
+      <div className="grid grid-cols-12 gap-3 px-4 lg:px-6 pt-3 pb-6">
+        <div className="col-span-12 lg:col-span-4">
           <Card title="情感分布" hint="正 / 中 / 负">
             <EChart height={300} option={sentimentOption(data.sentiment_dist)} />
           </Card>
         </div>
-        <div className="col-span-8">
+        <div className="col-span-12 lg:col-span-8">
           <Card title="每日声量趋势" hint="近 14 天">
             <EChart height={300} option={trendOption(data.daily_trend)} />
           </Card>

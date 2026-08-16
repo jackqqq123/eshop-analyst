@@ -27,7 +27,7 @@ const WINDOW_OPTIONS = [
 ];
 
 const inputCls =
-  "h-8 px-2 rounded border border-border bg-bg text-[12px] text-ink focus:outline-none focus:border-primary";
+  "h-8 px-2.5 rounded-md border border-border bg-card text-[12px] text-ink focus:outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20";
 
 export default function FilterBar(props: FilterBarProps) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -46,7 +46,7 @@ export default function FilterBar(props: FilterBarProps) {
   const showCustom = props.window === "custom";
 
   return (
-    <div className="px-6 pt-4 flex flex-wrap items-center gap-2">
+    <div className="px-4 lg:px-6 pt-4 flex flex-wrap items-center gap-2">
       {/* 商品筛选 */}
       <select
         className={inputCls}

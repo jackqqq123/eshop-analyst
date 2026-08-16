@@ -24,7 +24,7 @@ const METRICS = [
   { key: "mid_review_rate", label: "中评率", color: COLORS.amber },
   { key: "bad_review_rate", label: "差评率", color: COLORS.neg },
   { key: "return_rate", label: "退货率", color: COLORS.primary },
-  { key: "complaint_rate", label: "投诉声量占比", color: "#8B5CF6" },
+  { key: "complaint_rate", label: "投诉声量占比", color: "#5A6270" },
 ];
 
 const WINDOWS = [
@@ -35,10 +35,10 @@ const WINDOWS = [
 ];
 
 const VERDICT_META: Record<string, { label: string; cls: string }> = {
-  pending: { label: "待验证", cls: "bg-slate-100 text-ink-3" },
-  observing: { label: "观察中", cls: "bg-amber-100 text-[#B45309]" },
-  effective: { label: "已见效", cls: "bg-pos-soft text-[#16A34A]" },
-  ineffective: { label: "未见效", cls: "bg-neg-soft text-neg" },
+  pending: { label: "待验证", cls: "bg-bg text-ink-3" },
+  observing: { label: "观察中", cls: "bg-brand-soft text-brand-text" },
+  effective: { label: "已见效", cls: "bg-pos-soft text-pos-text" },
+  ineffective: { label: "未见效", cls: "bg-neg-soft text-neg-text" },
 };
 
 const inputCls =
@@ -214,9 +214,9 @@ export default function EffectCurves() {
               title="指标时序曲线"
               hint={
                 <span className="inline-flex items-center gap-1.5">
-                  {dataSource === "na" && <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-ink-3 text-[10px]">na · 窗口内无数据</span>}
-                  {dataSource === "auto" && <span className="px-1.5 py-0.5 rounded-full bg-pos-soft text-[#16A34A] text-[10px]">auto · 真实数据</span>}
-                  {dataSource === "demo" && <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-[#B45309] text-[10px]">demo · 演示数据</span>}
+                  {dataSource === "na" && <span className="px-1.5 py-0.5 rounded-md bg-bg text-ink-3 text-[10px]">na · 窗口内无数据</span>}
+                  {dataSource === "auto" && <span className="px-1.5 py-0.5 rounded-md bg-pos-soft text-pos-text text-[10px]">auto · 真实数据</span>}
+                  {dataSource === "demo" && <span className="px-1.5 py-0.5 rounded-md bg-brand-soft text-brand-text text-[10px]">demo · 演示数据</span>}
                   叠加落地竖线（虚线）
                 </span>
               }
@@ -400,5 +400,5 @@ function multiLine(trends: MetricsTrend[], landmarks: TrendLandmark[], allDates:
 
 function VerdictBadge({ v }: { v: string | null | undefined }) {
   const meta = VERDICT_META[v || "pending"] || VERDICT_META.pending;
-  return <span className={`px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap ${meta.cls}`}>{meta.label}</span>;
+  return <span className={`px-2 py-0.5 rounded-md text-[11px] whitespace-nowrap ${meta.cls}`}>{meta.label}</span>;
 }

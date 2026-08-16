@@ -345,7 +345,7 @@ export default function DataEntry() {
               </div>
             ) : (
               <div className="flex flex-col items-center gap-2">
-                <span className="w-10 h-10 rounded-full bg-primary-soft text-primary flex items-center justify-center">
+                <span className="w-10 h-10 rounded-lg bg-primary-soft text-primary flex items-center justify-center">
                   <Upload size={18} />
                 </span>
                 <span className="text-[13px] text-ink-2">点击选择或拖曳文件到此处</span>
@@ -436,7 +436,7 @@ export default function DataEntry() {
       {progressOpen && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-6" onClick={closeProgress}>
           <div
-            className="bg-card border border-border rounded-lg shadow-xl w-full max-w-md flex flex-col"
+            className="bg-card border border-border rounded-xl shadow-lift w-full max-w-md flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border">

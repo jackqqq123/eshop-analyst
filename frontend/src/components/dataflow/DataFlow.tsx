@@ -18,9 +18,9 @@ export interface DataFlowNode {
 }
 
 const NODE_COLOR: Record<string, string> = {
-  done: "#16A34A",
-  running: "#2563EB",
-  idle: "#CBD5E1",
+  done: "#2A9D8F", // Hearth Teal
+  running: "#2463EB", // Signal Blue
+  idle: "#8F959E", // Muted Slate
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -39,7 +39,7 @@ export default function DataFlow({ nodes, onRefresh }: { nodes: DataFlowNode[]; 
         {onRefresh && (
           <button
             onClick={onRefresh}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border text-[11px] text-ink-2 hover:border-primary mt-2"
+            className="btn-secondary !h-7 !px-2.5 !text-[11px] mt-2"
           >
             <RefreshCw size={12} /> 刷新
           </button>
@@ -64,13 +64,13 @@ export default function DataFlow({ nodes, onRefresh }: { nodes: DataFlowNode[]; 
             <button
               key={n.key}
               onClick={() => setSelected(n)}
-              className="text-left bg-bg border border-border rounded p-2 hover:border-primary transition-colors"
+              className="text-left bg-card border border-border rounded-lg p-2.5 hover:border-primary hover:shadow-lift transition-all"
             >
               <div className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full" style={{ background: color }} />
                 <span className="text-[11px] font-medium text-ink truncate">{n.name}</span>
               </div>
-              <div className="text-[18px] font-bold mt-1" style={{ color }}>
+              <div className="kpi-value text-[18px] font-bold mt-1" style={{ color }}>
                 {n.count}
               </div>
               <div className="text-[10px] text-ink-3">{STATUS_LABEL[n.status] || n.status}</div>
@@ -90,11 +90,11 @@ export default function DataFlow({ nodes, onRefresh }: { nodes: DataFlowNode[]; 
                 <rect x={x} y={10} width={W} height={H} rx={8} fill={fill} opacity={0.12} stroke={fill} strokeWidth={1.5} />
                 <text x={x + W / 2} y={34} textAnchor="middle" fontSize={11} fontWeight={600} fill={fill}>{n.name}</text>
                 <text x={x + W / 2} y={50} textAnchor="middle" fontSize={12} fontWeight={700} fill={fill}>{n.count}</text>
-                <text x={x + W / 2} y={64} textAnchor="middle" fontSize={9} fill="#64748B">
+                <text x={x + W / 2} y={64} textAnchor="middle" fontSize={9} fill="#5A6270">
                   {STATUS_LABEL[n.status] || n.status}
                 </text>
                 {i < nodes.length - 1 && (
-                  <path d={`M ${x + W + 4} ${midY} L ${x + W + GAP - 4} ${midY}`} stroke="#CBD5E1" strokeWidth={1.5} fill="none" />
+                  <path d={`M ${x + W + 4} ${midY} L ${x + W + GAP - 4} ${midY}`} stroke="#DFE2E7" strokeWidth={1.5} fill="none" />
                 )}
               </g>
             );
@@ -106,7 +106,7 @@ export default function DataFlow({ nodes, onRefresh }: { nodes: DataFlowNode[]; 
         {onRefresh && (
           <button
             onClick={onRefresh}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border text-[11px] text-ink-2 hover:border-primary"
+            className="btn-secondary !h-7 !px-2.5 !text-[11px]"
           >
             <RefreshCw size={12} /> 刷新
           </button>
@@ -118,7 +118,7 @@ export default function DataFlow({ nodes, onRefresh }: { nodes: DataFlowNode[]; 
       {selected && (
         <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-6" onClick={() => setSelected(null)}>
           <div
-            className="bg-card border border-border rounded-lg shadow-xl w-full max-w-md"
+            className="bg-card border border-border rounded-xl shadow-lift w-full max-w-md"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 px-4 py-3 border-b border-border">

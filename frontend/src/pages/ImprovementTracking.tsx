@@ -475,7 +475,7 @@ export function SuggestionModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-6" onClick={onClose}>
       <div
-        className="bg-card border border-border rounded-lg shadow-xl w-full max-w-3xl max-h-[92vh] flex flex-col"
+        className="bg-card border border-border rounded-xl shadow-lift w-full max-w-3xl max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border">
@@ -502,7 +502,7 @@ export function SuggestionModal({
                     i === flowIdx
                       ? "bg-primary text-white border-primary"
                       : i < flowIdx
-                      ? "bg-pos-soft text-[#16A34A] border-pos-soft"
+                      ? "bg-pos-soft text-pos-text border-pos-soft"
                       : "bg-card border-border text-ink-3 hover:border-primary"
                   }`}
                 >
@@ -726,7 +726,7 @@ function FlowView({
                 >
                   <div className="flex items-center justify-between px-1 pb-2">
                     <span className="text-[12px] font-semibold text-ink">{col.label}</span>
-                    <span className="text-[11px] text-ink-3 bg-card border border-border rounded-full px-1.5">{items.length}</span>
+                    <span className="text-[11px] text-ink-3 bg-card border border-border rounded-md px-1.5">{items.length}</span>
                   </div>
                   <div className="space-y-2">
                     {items.map((s) => (

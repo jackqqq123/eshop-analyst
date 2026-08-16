@@ -191,7 +191,7 @@ export default function ProductPage() {
                   {(s.measures || []).length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {(s.measures || []).slice(0, 4).map((mm, i) => (
-                        <span key={i} className="px-2 py-0.5 rounded-full bg-primary-soft text-primary text-[11px]">
+                        <span key={i} className="px-2 py-0.5 rounded-md bg-primary-soft text-primary text-[11px]">
                           {mm}
                         </span>
                       ))}

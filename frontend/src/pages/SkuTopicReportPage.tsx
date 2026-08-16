@@ -174,7 +174,7 @@ function ReportBody({ data }: { data: SkuTopicReport }) {
       bottom: 0,
       itemWidth: 12,
       textStyle: { color: COLORS.text2, fontSize: 10 },
-      inRange: { color: ["#F1F5F9", "#FED7AA", "#FB923C", "#EF4444"] },
+      inRange: { color: ["#F3F4F6", "#FDE6C8", "#F39C3C", "#E63946"] },
     },
     series: [
       {

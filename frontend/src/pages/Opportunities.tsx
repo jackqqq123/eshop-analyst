@@ -269,8 +269,7 @@ function matrixOption(rows: Opportunity[]): echarts.EChartsOption {
     name: o.topic_name || `#${o.topic_id}`,
     product: o.product_name || o.product_id,
     value: [o.impact_score, o.severity_score, o.frequency_score || 0, o.solvability_score, o.voice_count || 0],
-    itemStyle: { color: solvColor(o.solvability_score), opacity: 0.85, borderColor: "#fff", borderWidth: 1 },
-  }));
+    itemStyle: { color: solvColor(o.solvability_score), opacity: 0.85, borderColor: "#fff", borderWidth: 1 },  }));
   return {
     tooltip: {
       formatter: (p: any) => {
@@ -312,7 +311,7 @@ function matrixOption(rows: Opportunity[]): echarts.EChartsOption {
       itemHeight: 110,
       text: ["可解决性高", "低"],
       textStyle: { color: COLORS.text2, fontSize: 10 },
-      inRange: { color: ["#EF4444", "#F59E0B", "#22C55E"] },
+      inRange: { color: ["#E63946", "#F39C3C", "#2A9D8F"] },
     },
     series: [
       {

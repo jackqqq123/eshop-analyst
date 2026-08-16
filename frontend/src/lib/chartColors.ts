@@ -1,25 +1,30 @@
-/** 图表配色与数据归一化工具（BI 风品牌色） */
+/** 图表配色与数据归一化工具（原声洞察 · Commerce Copilot 品牌色） */
 
 export const COLORS = {
-  primary: "#2563EB",
-  pos: "#22C55E",
-  neg: "#EF4444",
-  neutral: "#94A3B8",
-  amber: "#F59E0B",
-  text: "#0F172A",
-  text2: "#64748B",
-  text3: "#94A3B8",
-  grid: "#EEF2F7",
+  primary: "#2463EB", // 信号蓝 —— 主序列 / 系统
+  pos: "#2A9D8F", // Hearth Teal —— 正向
+  neg: "#E63946", // Ember Red —— 负向
+  neutral: "#8F959E", // Muted Slate —— 中性
+  amber: "#F39C3C", // 暖琥珀 —— 品牌/正向能量
+  text: "#171F31", // Slate Ink
+  text2: "#5A6270", // 次级前景
+  text3: "#68707A", // 弱文字（图表轴标签，4.5:1 于白）
+  grid: "#EEF1F4", // 网格线（发丝同族）
 } as const;
 
-/** 分类色序（固定顺序，超过 7 类折叠为「其他」） */
+/**
+ * 分类色序：信号蓝起步，暖琥珀为第二，Hearth/Ember 作 3/4 档，
+ * 之后以冷灰蓝延续，避免紫色系与彩虹化。
+ * （超过 7 类折叠为「其他」）
+ */
 export const CATEGORY = [
-  "#2563EB",
-  "#F59E0B",
-  "#10B981",
-  "#8B5CF6",
-  "#EC4899",
-  "#06B6D4",
+  "#2463EB",
+  "#F39C3C",
+  "#2A9D8F",
+  "#E63946",
+  "#1D56D0",
+  "#5A6270",
+  "#E19037",
 ];
 
 /** 情感三档元信息（正 / 中 / 负） */
@@ -47,15 +52,15 @@ export function dayLabel(d: string): string {
   return d.length >= 10 ? d.slice(5) : d;
 }
 
-/** 0-5 分值 → 连续颜色（红→琥珀→绿，可解决性越高越绿） */
+/** 0-5 分值 → 连续颜色（红→琥珀→青绿，可解决性越高越绿） */
 export function solvColor(v: number): string {
   const t = Math.max(0, Math.min(1, (v - 1) / 4));
-  // 分段线性插值：#EF4444 → #F59E0B → #22C55E
+  // 分段线性插值：#E63946 → #F39C3C → #2A9D8F
   const lerp = (a: number[], b: number[], k: number) =>
     a.map((x, i) => Math.round(x + (b[i] - x) * k));
-  const red = [0xef, 0x44, 0x44];
-  const amber = [0xf5, 0x9e, 0x0b];
-  const green = [0x22, 0xc5, 0x5e];
-  const c = t < 0.5 ? lerp(red, amber, t * 2) : lerp(amber, green, (t - 0.5) * 2);
+  const red = [0xe6, 0x39, 0x46];
+  const amber = [0xf3, 0x9c, 0x3c];
+  const teal = [0x2a, 0x9d, 0x8f];
+  const c = t < 0.5 ? lerp(red, amber, t * 2) : lerp(amber, teal, (t - 0.5) * 2);
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }

@@ -2,14 +2,133 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
-  font-size: 13px;
+/* ============ 原声洞察 · Commerce Copilot ============
+ * 信号蓝系统 + 暖琥珀品牌；发丝边框；轻投影；tabular 数字。
+ * DESIGN.md 规范见仓库根 DESIGN.md。
+ * ==================================================== */
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+
+  body {
+    @apply bg-bg text-ink font-sans text-[13px] leading-[1.5];
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 数字一律对齐——12,860 与 1,286 不得抖动 */
+  .num,
+  .tabular-nums,
+  table td.num,
+  .kpi-value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: #e0eaff;
+  }
 }
 
-.bar-track { @apply bg-slate-100 h-[14px] rounded overflow-hidden; }
-.bar-fill { @apply h-full rounded; }
-.topic-card:hover { @apply border-primary shadow-sm; }
+@layer components {
+  /* ---- 条形轨道 / 填充（保留既有 bar-track/bar-fill 契约） ---- */
+  .bar-track {
+    @apply h-[14px] rounded overflow-hidden bg-bg border border-border/60;
+  }
+  .bar-fill {
+    @apply h-full rounded-sm;
+  }
+  .topic-card:hover {
+    @apply border-primary;
+  }
+
+  /* ---- 卡片 ---- */
+  .card-surface {
+    @apply bg-card border border-border rounded-xl shadow-lift;
+  }
+
+  /* ---- 主按钮：信号蓝 ---- */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-primary text-white text-sm font-medium whitespace-nowrap transition-colors select-none;
+  }
+  .btn-primary:hover {
+    @apply bg-primary-hover;
+  }
+  .btn-primary:active {
+    @apply bg-primary-active;
+  }
+  .btn-primary:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+  .btn-primary:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* ---- 次级按钮：云灰 ---- */
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-bg text-ink text-sm font-medium whitespace-nowrap border border-border transition-colors select-none;
+  }
+  .btn-secondary:hover {
+    @apply bg-[#E9EBEE] border-border;
+  }
+  .btn-secondary:active {
+    @apply bg-[#DEE1E6];
+  }
+  .btn-secondary:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+  .btn-secondary:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* ---- 品牌按钮：AI 主入口（橙→琥珀渐变，ink 文字保证对比） ---- */
+  .btn-brand {
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md text-ink text-sm font-semibold whitespace-nowrap shadow-lift-sm transition-colors select-none;
+    background: linear-gradient(90deg, #f97316, #f59e0b);
+  }
+  .btn-brand:hover {
+    background: linear-gradient(90deg, #ea580c, #d97706);
+  }
+  .btn-brand:active {
+    @apply opacity-90;
+  }
+  .btn-brand:focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand;
+  }
+  .btn-brand:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* ---- 幽灵按钮 ---- */
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md text-ink-2 text-sm font-medium whitespace-nowrap transition-colors select-none border border-transparent;
+  }
+  .btn-ghost:hover {
+    @apply bg-black/[0.03] text-ink;
+  }
+  .btn-ghost:active {
+    @apply bg-black/[0.08];
+  }
+  .btn-ghost:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+  .btn-ghost:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* ---- 输入框：透明底 + 发丝描边，聚焦转信号蓝 ---- */
+  .input {
+    @apply h-9 w-full min-w-0 rounded-md border border-border bg-transparent px-3 text-sm text-ink placeholder:text-ink-3 transition-colors outline-none;
+  }
+  .input:hover {
+    @apply border-primary/60;
+  }
+  .input:focus {
+    @apply border-primary ring-[3px] ring-primary/20;
+  }
+  .input:disabled {
+    @apply opacity-50;
+  }
+}

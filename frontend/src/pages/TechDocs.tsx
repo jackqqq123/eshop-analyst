@@ -133,7 +133,7 @@ export default function TechDocs() {
                       <tr key={c.name} className="border-b border-border/40 align-top">
                         <td className="py-1.5 pr-2 font-mono text-[11px]">
                           {c.name}
-                          {c.primary_key && <span className="text-amber-600 ml-1">PK</span>}
+                          {c.primary_key && <span className="text-brand-text ml-1">PK</span>}
                         </td>
                         <td className="py-1.5 pr-2 font-mono text-[11px] text-ink-2">{c.type}</td>
                         <td className="py-1.5 pr-2 text-[11px] text-ink-3">

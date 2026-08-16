@@ -103,7 +103,7 @@ export default function Topics() {
       {topics.length === 0 ? (
         <AsyncState msg="暂无主题，请先运行聚类引擎" />
       ) : (
-        <div className="grid grid-cols-3 gap-3 px-6 pt-5 pb-6 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 px-4 lg:px-6 pt-5 pb-6 items-start">
           {topics.map((t) => {
             const expanded = expandedId === t.id;
             return (
@@ -153,7 +153,7 @@ export default function Topics() {
                   {(t.keywords || []).slice(0, 6).map((k) => (
                     <span
                       key={k.word}
-                      className="px-2 py-0.5 rounded-full bg-bg border border-border text-[11px] text-ink-2"
+                      className="px-2 py-0.5 rounded-md bg-bg border border-border text-[11px] text-ink-2"
                       title={`权重 ${k.weight}`}
                     >
                       {k.word}
