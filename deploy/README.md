@@ -59,10 +59,10 @@ cd /srv/eshop && docker-compose down
 
 改字体路径在 `app/services/reporting/charts.py` + `pdf_exporter.py` 的候选列表。
 
-## 回滚（切回本机隧道后端）
+## 隧道反代已移除（2026-08-17）
 
-```bash
-# nginx 恢复旧反代（proxy_pass 22.22.22.170:8076）
-cp /root/nginx-eshop.bak-20260816 /etc/nginx/sites-enabled/<site.conf>
-nginx -t && systemctl reload nginx
-```
+后端已真实部署到服务器，ZeroTier 隧道反代（`proxy_pass http://22.22.22.170:8076` 指向本机）已从
+`/etc/nginx/sites-enabled/` 删除。现在 `share.conf` 是唯一生效配置，`/api/*` 直接代理到本机容器。
+
+nginx 配置备份在 `/root/nginx-backup-20260817/`（含旧 share.conf.bak-v2）。如确需恢复旧隧道配置，
+将备份文件复制回 `sites-enabled/` 再 `nginx -t && systemctl reload nginx` 即可。
