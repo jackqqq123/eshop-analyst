@@ -15,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class OrderORM(Base):
@@ -22,7 +23,7 @@ class OrderORM(Base):
 
     __tablename__ = "orders"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     order_no: Mapped[str | None] = mapped_column(String(64), comment="父订单编号（一个父订单可拆多行子订单）")
     sub_order_no: Mapped[str | None] = mapped_column(String(64), unique=True, comment="子订单编号（每行一个商品，可缺失=允许入库）")
     channel: Mapped[str | None] = mapped_column(String(32), comment="渠道，如 淘宝/天猫")

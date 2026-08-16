@@ -5,17 +5,25 @@
 ## 技术栈
 
 ```
-PostgreSQL 18(eshop 数仓) + Qdrant(原声向量) + bge-small-zh-v1.5(本地 Embedding)
-+ sklearn HDBSCAN(自研简化 BERTopic) + DeepSeek(主题命名/情感打标/建议生成/报告摘要)
+SQLite(默认, data/eshop.db) 或 PostgreSQL 18(eshop 数仓) + Qdrant(原声向量)
++ bge-small-zh-v1.5(本地 Embedding) + sklearn HDBSCAN(自研简化 BERTopic)
++ DeepSeek(主题命名/情感打标/建议生成/报告摘要)
 + FastAPI(8076) + React19+Vite+Tailwind+ECharts(5174)
 ```
 
+## 数据库（SQLite / PostgreSQL 二选一）
+
+- **默认 SQLite**：零配置开箱，数据文件 `data/eshop.db`（gitignored）。适合演示/无 PG 环境。
+- **PostgreSQL**：`.env` 设 `DB_TYPE=postgres` 并配置 `PG_PASSWORD`，其余连接参数在
+  `conf/app_config.yaml` 的 `db_eshop` 段（host/port/user/database）。
+- 数据文件路径可用 `SQLITE_PATH` 覆盖（相对项目根）。
+
 ## 启动
 
-前置服务：PostgreSQL(5432) / Qdrant(6333) / ES(9200,可选)。
+前置服务：Qdrant(6333) / ES(9200,可选)；SQLite 模式无需 PostgreSQL。
 
 ```bash
-# 1. 建库建表（幂等）
+# 1. 建库建表（幂等；SQLite 建 data/eshop.db，PG 建 eshop 库）
 .venv/Scripts/python -m scripts.init_db
 # 2. 导入 CSV（去重/切句/情感规则）→ voices
 .venv/Scripts/python -m scripts.load_voice_data
@@ -34,7 +42,9 @@ cd frontend && pnpm dev   # http://127.0.0.1:5174（/api 代理到 8076）
 
 ## V2 增量迁移与数据脚本（v2.0 起，按顺序幂等执行）
 
-V2 模块在 v1 数据链路上增量建表/加列，迁移均为幂等（可重复跑）：
+V2 模块在 v1 数据链路上增量建表/加列，迁移均为幂等（可重复跑）。
+SQLite 与 PostgreSQL 共用同一套脚本：SQLite 建表/加列一致生效，
+仅 PostgreSQL 专用回填（如 opportunities.return_rate_score 的 UPDATE...FROM）在 SQLite 下跳过并提示。
 
 ```bash
 # V2-M0 地基（v1.0 M1 B1-B5 修复：证据原声/量化目标等列）

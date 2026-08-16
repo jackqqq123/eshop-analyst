@@ -18,6 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class TopicORM(Base):
@@ -25,7 +26,7 @@ class TopicORM(Base):
 
     __tablename__ = "topics"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     batch_id: Mapped[str | None] = mapped_column(String(64), comment="批次")
     topic_no: Mapped[int | None] = mapped_column(Integer, comment="HDBSCAN 标签（-1=未归类）")
     name: Mapped[str | None] = mapped_column(String(128), comment="LLM 主题名（人工可改）")
@@ -55,7 +56,7 @@ class TopicMembershipORM(Base):
 
     __tablename__ = "topic_memberships"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     topic_id: Mapped[int] = mapped_column(ForeignKey("topics.id", ondelete="CASCADE"))
     voice_id: Mapped[int] = mapped_column(ForeignKey("voices.id", ondelete="CASCADE"))
     prob: Mapped[float | None] = mapped_column(Numeric(6, 4), comment="归属强度(质心余弦)")

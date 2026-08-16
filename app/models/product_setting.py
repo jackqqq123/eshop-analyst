@@ -3,7 +3,6 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
-    BigInteger,
     Boolean,
     Date,
     DateTime,
@@ -16,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class ProductSettingORM(Base):
@@ -30,7 +30,7 @@ class ProductSettingORM(Base):
 
     __tablename__ = "product_settings"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     product_id: Mapped[str] = mapped_column(String(64), unique=True, comment="商品 id（与 products/orders.product_id 对齐）")
     store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属")
     stats_start_date: Mapped[date | None] = mapped_column(Date, comment="统计起点")

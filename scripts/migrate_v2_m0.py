@@ -1,7 +1,7 @@
 """V2-M0 增量迁移：为现有 suggestions 表补充 B1/B2 新字段（幂等，可重复跑）
 
 无 alembic，沿用 init_db 的幂等风格；create_all 不会给已存在的表加列，
-故对 suggestions 做逐列 ALTER TABLE ADD COLUMN IF NOT EXISTS。
+故对 suggestions 做逐列 ALTER TABLE ADD COLUMN（方言工具确保幂等）。
 
 用法：.venv/Scripts/python -m scripts.migrate_v2_m0
 """
@@ -12,9 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import asyncpg
-
-from app.conf.app_config import app_config
+from app.db import dialect
 
 # 新增列清单：B1 evidence_voice_ids / evidence_texts，B2 quantified_target
 NEW_COLUMNS = [
@@ -25,29 +23,19 @@ NEW_COLUMNS = [
 
 
 async def main():
-    cfg = app_config.db_eshop
-    conn = await asyncpg.connect(
-        host=cfg.host, port=cfg.port, user=cfg.user, password=cfg.password, database=cfg.database
-    )
+    conn = await dialect.connect()
     try:
-        existing = {
-            r["column_name"]
-            for r in await conn.fetch(
-                "SELECT column_name FROM information_schema.columns WHERE table_name='suggestions'"
-            )
-        }
+        added = 0
         for name, typ in NEW_COLUMNS:
-            if name in existing:
-                print(f"[migrate_v2_m0] suggestions.{name} 已存在，跳过")
-                continue
-            await conn.execute(f'ALTER TABLE suggestions ADD COLUMN {name} {typ}')
-            print(f"[migrate_v2_m0] 已新增 suggestions.{name} {typ}")
-        cols = await conn.fetch(
-            "SELECT column_name, data_type FROM information_schema.columns WHERE table_name='suggestions' ORDER BY ordinal_position"
-        )
+            if await dialect.add_column_if_not_exists(conn, "suggestions", name, typ):
+                print(f"[migrate_v2_m0] 已新增 suggestions.{name} {typ}")
+                added += 1
+        if added == 0:
+            print("[migrate_v2_m0] suggestions 新列均已存在，跳过")
+        cols = await dialect.table_columns(conn, "suggestions")
         print(f"[migrate_v2_m0] suggestions 当前共 {len(cols)} 列")
     finally:
-        await conn.close()
+        await dialect.close(conn)
 
 
 if __name__ == "__main__":

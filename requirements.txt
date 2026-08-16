@@ -3,6 +3,7 @@ fastapi
 uvicorn[standard]
 sqlalchemy[asyncio]
 asyncpg
+aiosqlite
 omegaconf
 python-dotenv
 qdrant-client

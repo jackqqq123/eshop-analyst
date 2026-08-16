@@ -20,13 +20,19 @@ os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
 
 @dataclass
 class DBConfig:
-    """PostgreSQL 连接配置"""
+    """数仓库连接配置（type=postgres / sqlite）
 
-    host: str
-    port: int
-    user: str
-    password: str
-    database: str
+    - postgres：使用 host/port/user/password/database，走 asyncpg
+    - sqlite：使用 path（默认 data/eshop.db），host 等字段忽略
+    """
+
+    type: str = "sqlite"
+    host: str = "127.0.0.1"
+    port: int = 5432
+    user: str = "postgres"
+    password: str | None = ""
+    database: str = "eshop"
+    path: str = "data/eshop.db"
 
 
 @dataclass
@@ -37,6 +43,7 @@ class QdrantConfig:
     port: int
     embedding_size: int
     collection_voice: str
+    enabled: bool = True
 
 
 @dataclass

@@ -12,6 +12,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class IntegrationLogORM(Base):
@@ -27,7 +28,7 @@ class IntegrationLogORM(Base):
 
     __tablename__ = "integrations_logs"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     direction: Mapped[str | None] = mapped_column(String(8), comment="push/callback")
     target: Mapped[str | None] = mapped_column(String(16), comment="oa/webhook")
     suggestion_id: Mapped[int | None] = mapped_column(BigInteger, comment="关联建议 id")

@@ -2,10 +2,11 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import BigInteger, Date, DateTime, JSON, String, Text, func
+from sqlalchemy import Date, DateTime, JSON, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class ReportSnapshotORM(Base):
@@ -13,7 +14,7 @@ class ReportSnapshotORM(Base):
 
     __tablename__ = "report_snapshots"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     report_type: Mapped[str | None] = mapped_column(String(16), comment="weekly/monthly/top10/opportunity")
     period_start: Mapped[date | None] = mapped_column(Date)
     period_end: Mapped[date | None] = mapped_column(Date)

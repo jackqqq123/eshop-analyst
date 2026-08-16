@@ -11,12 +11,23 @@ import re
 from datetime import datetime
 
 import pandas as pd
-from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.postgresql import insert as _pg_insert
+from sqlalchemy.dialects.sqlite import insert as _sqlite_insert
 
+from app.conf.app_config import app_config
 from app.models import OrderORM, SourceORM, VoiceORM
 from app.services.ingestion.base import parse_date
 from app.services.ingestion.cleaning import clean_content, dedup_key
 from app.services.store_merge import resolve_store
+
+# 导入 upsert 按数据库方言选择：
+# - PostgreSQL：原生 INSERT ... ON CONFLICT DO NOTHING/UPDATE
+# - SQLite：等价的 INSERT OR IGNORE / ON CONFLICT DO UPDATE（依赖 unique 约束，见模型）
+_insert = (
+    _pg_insert
+    if (app_config.db_eshop.type or "sqlite").lower() != "sqlite"
+    else _sqlite_insert
+)
 
 
 def _json_safe(v):
@@ -331,14 +342,14 @@ async def import_orders(session, df: pd.DataFrame, batch_id: str, source_key: st
 
     if order_dicts:
         result = await session.execute(
-            pg_insert(OrderORM).values(order_dicts).on_conflict_do_nothing(index_elements=["sub_order_no"])
+            _insert(OrderORM).values(order_dicts).on_conflict_do_nothing(index_elements=["sub_order_no"])
         )
         stats["inserted"] = int(result.rowcount or 0)
         stats["duplicates"] = len(order_dicts) - stats["inserted"]
 
     # sources 批次记录（同 source_key 幂等更新）
     await session.execute(
-        pg_insert(SourceORM)
+        _insert(SourceORM)
         .values(
             source_key=source_key,
             source_type="order",
@@ -439,7 +450,7 @@ async def import_comments(session, df: pd.DataFrame, batch_id: str, source_key: 
     kept = 0
     if voice_dicts:
         result = await session.execute(
-            pg_insert(VoiceORM).values(voice_dicts).on_conflict_do_nothing(index_elements=["dedup_key"])
+            _insert(VoiceORM).values(voice_dicts).on_conflict_do_nothing(index_elements=["dedup_key"])
         )
         kept = int(result.rowcount or 0)
 
@@ -448,7 +459,7 @@ async def import_comments(session, df: pd.DataFrame, batch_id: str, source_key: 
 
     # sources 批次记录（同 source_key 幂等更新）
     await session.execute(
-        pg_insert(SourceORM)
+        _insert(SourceORM)
         .values(
             source_key=source_key,
             source_type="comment",

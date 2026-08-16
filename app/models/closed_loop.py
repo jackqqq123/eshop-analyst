@@ -17,6 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class ClosedLoopTaskORM(Base):
@@ -24,7 +25,7 @@ class ClosedLoopTaskORM(Base):
 
     __tablename__ = "closed_loop_tasks"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     suggestion_id: Mapped[int | None] = mapped_column(ForeignKey("suggestions.id", ondelete="SET NULL"))
     task_title: Mapped[str | None] = mapped_column(String(255))
     task_desc: Mapped[str | None] = mapped_column(Text)
@@ -50,7 +51,7 @@ class TaskMetricORM(Base):
 
     __tablename__ = "task_metrics"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     task_id: Mapped[int | None] = mapped_column(ForeignKey("closed_loop_tasks.id", ondelete="CASCADE"))
     topic_id: Mapped[int | None] = mapped_column(ForeignKey("topics.id", ondelete="SET NULL"))
     product_id: Mapped[str | None] = mapped_column(String(64))
@@ -72,7 +73,7 @@ class MetricSnapshotORM(Base):
 
     __tablename__ = "metric_snapshots"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     task_id: Mapped[int | None] = mapped_column(ForeignKey("closed_loop_tasks.id", ondelete="CASCADE"))
     store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属")
     product_id: Mapped[str | None] = mapped_column(String(64), comment="商品 id")

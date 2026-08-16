@@ -16,6 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class ProductORM(Base):
@@ -23,7 +24,7 @@ class ProductORM(Base):
 
     __tablename__ = "products"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     product_id: Mapped[str] = mapped_column(String(64), unique=True, comment="商品id（与 voices/orders.product_id 对齐）")
     store_id: Mapped[str | None] = mapped_column(String(64), comment="店铺归属（按原始店铺名归并）")
     product_title: Mapped[str | None] = mapped_column(String(512), comment="商品标题（自动）")

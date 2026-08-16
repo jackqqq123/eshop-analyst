@@ -6,6 +6,7 @@ from sqlalchemy import BigInteger, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class SourceORM(Base):
@@ -13,7 +14,7 @@ class SourceORM(Base):
 
     __tablename__ = "sources"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     source_key: Mapped[str] = mapped_column(String(64), unique=True, comment="源标识，如 tmall_cs_zixun / jd_chat")
     source_type: Mapped[str | None] = mapped_column(String(32), comment="源类型 cs_chat/qa/review")
     display_name: Mapped[str | None] = mapped_column(String(128), comment="展示名")

@@ -15,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class StoreORM(Base):
@@ -22,7 +23,7 @@ class StoreORM(Base):
 
     __tablename__ = "stores"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     store_id: Mapped[str] = mapped_column(String(64), unique=True, comment="店铺唯一标识（核心店名）")
     store_name: Mapped[str] = mapped_column(String(128), comment="展示店名")
     platform: Mapped[str | None] = mapped_column(
@@ -45,7 +46,7 @@ class StoreMemberORM(Base):
 
     __tablename__ = "store_members"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     store_id: Mapped[int] = mapped_column(ForeignKey("stores.id", ondelete="CASCADE"))
     user_id: Mapped[str] = mapped_column(String(64), comment="用户标识")
     display_name: Mapped[str | None] = mapped_column(String(64), comment="显示名")

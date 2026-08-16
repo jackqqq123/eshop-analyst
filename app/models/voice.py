@@ -3,7 +3,6 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    BigInteger,
     Boolean,
     DateTime,
     Index,
@@ -16,6 +15,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class VoiceORM(Base):
@@ -23,7 +23,7 @@ class VoiceORM(Base):
 
     __tablename__ = "voices"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     external_id: Mapped[str | None] = mapped_column(String(128), comment="源原声id/会话id")
     source_key: Mapped[str | None] = mapped_column(String(64), comment="来源源标识")
     batch_id: Mapped[str | None] = mapped_column(String(64), comment="批次")

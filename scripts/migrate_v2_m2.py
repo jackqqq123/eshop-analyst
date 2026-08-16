@@ -2,8 +2,9 @@
 
 沿用 migrate_v2_m0/m1 的幂等风格：
 - 新表 products：Base.metadata.create_all 只会建不存在的表
-- voices/opportunities 新列：逐列 ALTER TABLE ADD COLUMN IF NOT EXISTS
-- opportunities.return_rate_score 用 orders 真实数据回填（refunded/total 每商品）
+- voices/opportunities 新列：逐列 ALTER TABLE ADD COLUMN（方言工具幂等）
+- opportunities.return_rate_score / opportunity_type 回填（UPDATE ... FROM / FILTER）
+  —— PostgreSQL 专用；SQLite 跳过并提示（可在应用层重算）
 
 用法：.venv/Scripts/python -m scripts.migrate_v2_m2
 """
@@ -14,10 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import asyncpg
-
 from app.clients.pg_client import eshop_pg_client_manager
-from app.conf.app_config import app_config
+from app.db import dialect
 from app.models import Base
 
 # 本次迁移新增的表（create_all 幂等）
@@ -36,6 +35,52 @@ OPP_NEW_COLUMNS = [
 ]
 
 
+async def _add_columns(conn, table: str, columns: list[tuple[str, str]], tag: str):
+    added = 0
+    for name, typ in columns:
+        if await dialect.add_column_if_not_exists(conn, table, name, typ):
+            print(f"[migrate_v2_m2] {table}.{name} 已新增 {typ}")
+            added += 1
+    if added == 0:
+        print(f"[migrate_v2_m2] {table} 新列均已存在，跳过")
+
+
+async def _pg_backfill(conn):
+    """PostgreSQL：opportunities 退货率/机会类型回填"""
+    await conn.execute(
+        """
+        UPDATE opportunities o
+        SET return_rate_score = sub.rate
+        FROM (
+            SELECT product_id,
+                   round(count(*) FILTER (WHERE refund_status='refunded')::numeric
+                         / NULLIF(count(*), 0), 3) AS rate
+            FROM orders
+            WHERE product_id IS NOT NULL
+            GROUP BY product_id
+        ) sub
+        WHERE o.product_id = sub.product_id
+        """
+    )
+    backfilled = await conn.fetchval(
+        "SELECT count(*) FROM opportunities WHERE return_rate_score IS NOT NULL"
+    )
+    print(f"[migrate_v2_m2] opportunities.return_rate_score 已回填 {backfilled} 条")
+
+    await conn.execute(
+        """
+        UPDATE opportunities o
+        SET opportunity_type = t.taxonomy_category
+        FROM topics t
+        WHERE o.topic_id = t.id AND o.opportunity_type IS NULL
+        """
+    )
+    typed = await conn.fetchval(
+        "SELECT count(*) FROM opportunities WHERE opportunity_type IS NOT NULL"
+    )
+    print(f"[migrate_v2_m2] opportunities.opportunity_type 已回填 {typed} 条")
+
+
 async def main():
     # 1) 新表（products）
     eshop_pg_client_manager.init()
@@ -43,89 +88,27 @@ async def main():
         await conn.run_sync(Base.metadata.create_all)
     await eshop_pg_client_manager.close()
 
-    cfg = app_config.db_eshop
-    conn = await asyncpg.connect(
-        host=cfg.host, port=cfg.port, user=cfg.user, password=cfg.password, database=cfg.database
-    )
+    conn = await dialect.connect()
     try:
         # 2) voices 新列
-        existing = {
-            r["column_name"]
-            for r in await conn.fetch(
-                "SELECT column_name FROM information_schema.columns WHERE table_name='voices'"
-            )
-        }
-        for name, typ in VOICE_NEW_COLUMNS:
-            if name in existing:
-                print(f"[migrate_v2_m2] voices.{name} 已存在，跳过")
-                continue
-            await conn.execute(f'ALTER TABLE voices ADD COLUMN {name} {typ}')
-            print(f"[migrate_v2_m2] 已新增 voices.{name} {typ}")
-
+        await _add_columns(conn, "voices", VOICE_NEW_COLUMNS, "voices")
         # 3) opportunities 新列
-        existing_opp = {
-            r["column_name"]
-            for r in await conn.fetch(
-                "SELECT column_name FROM information_schema.columns WHERE table_name='opportunities'"
-            )
-        }
-        for name, typ in OPP_NEW_COLUMNS:
-            if name in existing_opp:
-                print(f"[migrate_v2_m2] opportunities.{name} 已存在，跳过")
-                continue
-            await conn.execute(f'ALTER TABLE opportunities ADD COLUMN {name} {typ}')
-            print(f"[migrate_v2_m2] 已新增 opportunities.{name} {typ}")
+        await _add_columns(conn, "opportunities", OPP_NEW_COLUMNS, "opportunities")
 
-        # 4) opportunities.return_rate_score 回填（orders 每商品退货率 0-1）
-        if "return_rate_score" in existing_opp:
-            print("[migrate_v2_m2] opportunities.return_rate_score 已有列，回填后校验")
+        # 4) 回填（仅 PG；SQLite 依赖 unique/应用层重算）
+        if dialect.is_sqlite():
+            print("[migrate_v2_m2] SQLite：退货率/机会类型回填依赖 PG UPDATE...FROM，跳过（应用层/接口重算）")
         else:
-            print("[migrate_v2_m2] opportunities.return_rate_score 新增，回填")
-        await conn.execute(
-            """
-            UPDATE opportunities o
-            SET return_rate_score = sub.rate
-            FROM (
-                SELECT product_id,
-                       round(count(*) FILTER (WHERE refund_status='refunded')::numeric
-                             / NULLIF(count(*), 0), 3) AS rate
-                FROM orders
-                WHERE product_id IS NOT NULL
-                GROUP BY product_id
-            ) sub
-            WHERE o.product_id = sub.product_id
-            """
-        )
-        backfilled = await conn.fetchval(
-            "SELECT count(*) FROM opportunities WHERE return_rate_score IS NOT NULL"
-        )
-        print(f"[migrate_v2_m2] opportunities.return_rate_score 已回填 {backfilled} 条")
-
-        # 4.1) opportunities.opportunity_type 回填（沿用主题分类：品质/售后/物流/体验/功能）
-        await conn.execute(
-            """
-            UPDATE opportunities o
-            SET opportunity_type = t.taxonomy_category
-            FROM topics t
-            WHERE o.topic_id = t.id AND o.opportunity_type IS NULL
-            """
-        )
-        typed = await conn.fetchval(
-            "SELECT count(*) FROM opportunities WHERE opportunity_type IS NOT NULL"
-        )
-        print(f"[migrate_v2_m2] opportunities.opportunity_type 已回填 {typed} 条")
+            await _pg_backfill(conn)
 
         # 5) 表清单核对
-        rows = await conn.fetch(
-            "SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename"
-        )
-        tables = [r["tablename"] for r in rows]
+        tables = await dialect.list_tables(conn)
         missing = [t for t in NEW_TABLES if t not in tables]
         print(f"[migrate_v2_m2] 当前共 {len(tables)} 张表；本次新增表均存在={not missing}")
         if missing:
             print(f"[migrate_v2_m2] 警告：仍缺 {missing}")
     finally:
-        await conn.close()
+        await dialect.close(conn)
 
 
 if __name__ == "__main__":

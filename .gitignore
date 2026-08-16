@@ -9,6 +9,10 @@ scripts/ssh_deploy.py
 data/embeddings/
 data/clusters/
 data/exports/
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
 frontend/node_modules/
 frontend/dist/
 logs/

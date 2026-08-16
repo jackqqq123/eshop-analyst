@@ -3,7 +3,6 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    BigInteger,
     Boolean,
     DateTime,
     JSON,
@@ -13,6 +12,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
+from app.models.types import BigIntPK
 
 
 class ImportTemplateORM(Base):
@@ -20,7 +20,7 @@ class ImportTemplateORM(Base):
 
     __tablename__ = "import_templates"
 
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
     template_key: Mapped[str] = mapped_column(String(64), unique=True, comment="模板标识，如 order_taobao/qianniu_review")
     platform: Mapped[str | None] = mapped_column(String(32), comment="平台 淘宝/千牛/京东/抖音/通用")
     content_type: Mapped[str | None] = mapped_column(

@@ -5,16 +5,20 @@ logging:
     enable: true
     level: INFO
 
-# PostgreSQL 数仓库（eshop）
+# 数仓库：type=postgres（PostgreSQL 18）| sqlite（默认，零配置，文件见 path）
+# PostgreSQL 需 DB_TYPE=postgres + PG_PASSWORD；host/port/user/database 仅 PG 使用
 db_eshop:
+  type: ${oc.env:DB_TYPE, 'sqlite'}
   host: 127.0.0.1
   port: 5432
   user: postgres
-  password: ${oc.env:PG_PASSWORD, 'postgres'}
+  password: ${oc.env:PG_PASSWORD, ''}
   database: eshop
+  path: ${oc.env:SQLITE_PATH, 'data/eshop.db'}
 
 # Qdrant 向量库（原声向量缓存 + 检索）
 qdrant:
+  enabled: ${oc.env:QDRANT_ENABLED, 'true'}
   host: 127.0.0.1
   port: 6333
   embedding_size: 512

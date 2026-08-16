@@ -1,7 +1,8 @@
 """V2-M1a 增量迁移：orders.sub_order_no 改为可空（允许缺失子订单编号时正常入库，幂等可重复跑）
 
 背景：行级校验 A 决定——订单缺「子订单编号」时允许入库（软校验）。
-数据库当前为 NOT NULL，空值入库会直接违反约束，故先 DROP NOT NULL。
+- PostgreSQL：ALTER TABLE ... DROP NOT NULL
+- SQLite：模型里该列本就允许 NULL，无需操作（仅提示）
 
 用法：.venv/Scripts/python -m scripts.migrate_v2_m1a
 """
@@ -12,13 +13,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import asyncpg
-
-from app.conf.app_config import app_config
+from app.db import dialect
 
 
 async def main():
-    cfg = app_config.db_eshop
+    if dialect.is_sqlite():
+        print("[migrate_v2_m1a] SQLite：orders.sub_order_no 模型即允许 NULL，无需 DROP NOT NULL，跳过")
+        return
+
+    import asyncpg
+
+    cfg = dialect.db_config()
     conn = await asyncpg.connect(
         host=cfg.host, port=cfg.port, user=cfg.user, password=cfg.password, database=cfg.database
     )
