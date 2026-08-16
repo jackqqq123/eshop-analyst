@@ -14,6 +14,7 @@ from app.clients.llm_client import (
 )
 from app.clients.pg_client import eshop_pg_client_manager
 from app.clients.qdrant_client import qdrant_client_manager
+from app.conf.app_config import app_config
 
 router = APIRouter(prefix="/api", tags=["meta"])
 
@@ -44,11 +45,12 @@ async def health():
     except Exception as e:
         status["db"] = f"error: {e}"
     # Qdrant
-    try:
-        await qdrant_client_manager.client.collection_exists("eshop_voice")
-        status["qdrant"] = "ok"
-    except Exception as e:
-        status["qdrant"] = f"error: {e}"
+    if app_config.qdrant.enabled:
+        try:
+            await qdrant_client_manager.client.collection_exists("eshop_voice")
+            status["qdrant"] = "ok"
+        except Exception as e:
+            status["qdrant"] = f"error: {e}"
     return status
 
 

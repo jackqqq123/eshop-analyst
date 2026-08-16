@@ -33,7 +33,8 @@ COLLECTION = app_config.qdrant.collection_voice
 
 async def run(use_llm_retag: bool = True):
     eshop_pg_client_manager.init()
-    qdrant_client_manager.init()
+    if app_config.qdrant.enabled:
+        qdrant_client_manager.init()
     session_factory = eshop_pg_client_manager.session_factory
     llm = LLMClient()
 
