@@ -20,7 +20,8 @@ import Decisions from "./pages/Decisions";
 import Integrations from "./pages/Integrations";
 
 export default function App() {
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  // AI 副驾默认打开（Commerce Copilot 常驻右侧面板），可关闭
+  const [assistantOpen, setAssistantOpen] = useState(true);
   const storeId = useStoreId();
   const openAssistant = () => setAssistantOpen(true);
 
