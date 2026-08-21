@@ -1,19 +1,34 @@
-# eshop-analyst 服务器部署：单 app 容器（sqlite 模式，Qdrant 关闭）
+# eshop-analyst 服务器部署：Qdrant（向量库） + 单 app 容器（sqlite 模式）
 # 用法：cd /srv/eshop && docker-compose up -d
 # 环境变量从 /srv/eshop/.env 注入（LLM_API_KEY 等，不入 git）。
 version: "3.7"
 
 services:
+  qdrant:
+    image: qdrant/qdrant:v1.19.0
+    container_name: eshop-qdrant
+    restart: unless-stopped
+    # host 网络：qdrant 直接监听宿主机 6333；app 也用 host 网络，故 QDRANT_HOST=127.0.0.1 可达
+    network_mode: host
+    volumes:
+      # 向量数据持久化
+      - /srv/eshop/qdrant_storage:/qdrant/storage
+
   app:
     build: /srv/eshop/app
     container_name: eshop-app
     restart: unless-stopped
-    # host 网络：app_config.yaml 硬编码 PG/Qdrant 为 127.0.0.1；sqlite 模式无需它们，
+    # host 网络：app_config.yaml 默认 PG/Qdrant 为 127.0.0.1；sqlite 模式无需 PG，
     # 但 host 网络让 uvicorn 的 127.0.0.1:8076 即宿主机 loopback，nginx 直接可达。
+    # 聚类（run_clustering，需 torch/umap）仍在本地构建 eshop.db 后上传，容器不跑聚类。
     network_mode: host
+    depends_on:
+      - qdrant
     environment:
       - DB_TYPE=sqlite
-      - QDRANT_ENABLED=false
+      - QDRANT_ENABLED=true
+      - QDRANT_HOST=127.0.0.1
+      - QDRANT_PORT=6333
       - LLM_API_KEY=${LLM_API_KEY}
     volumes:
       # 数据持久化：eshop.db + 导出文件 + raw CSV
