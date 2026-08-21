@@ -217,10 +217,10 @@
 
 | 项 | 设计方案（`design/挖掘-痛点分析与解决方案.md`） | 实际实现 | 影响 |
 |---|---|---|---|
-| 降维 | UMAP 降维后聚类 | 未用 UMAP，直接对 512 维 bge 向量做 HDBSCAN（cosine） | 小样本无碍；大规模时性能/效果待验证（B16） |
+| 降维 | UMAP 降维后聚类 | ✅ 已实现（2026-08-21）：`umap_reduce.py` 先把 bge 512 维降到 8 维（cosine），再对降维结果做 HDBSCAN（euclidean）；`conf/app_config.yaml` 新增 `umap:` 段可调 | 原直接 512 维 HDBSCAN 已替换 |
 | 机会分公式 | 影响面 × 严重度 × 可行性（3 因子） | 5 因子（frequency/impact/severity/trend/solvability） | 更细，但需向评审说明口径 |
 | 情感打标粒度 | 每条**句子**打标 | 整条原声（`content_clean` 拼问题句）打标 | 信号级目标部分达成，句级标记仍在 `sentences` 字段 |
-| Qdrant 用途 | 去重 + 代表原声召回 | 去重用 MD5、代表原声用质心余弦；Qdrant 仅存向量（search 接口存在未接入主链路） | 向量检索能力未启用 |
+| Qdrant 用途 | 去重 + 代表原声召回 | ✅ 已接入（2026-08-21）：Qdrant 语义去重（`semantic_dedup.py`，相似度 ≥ `cluster.dedup_threshold` 0.85 标 `is_duplicate`/`dup_of_voice_id`）+ 代表原声 Qdrant 检索（`representative.py` 用 `search()` 召回簇质心近邻）；MD5 仅作 DB 唯一键 | 向量检索能力已启用（去重/召回主链路） |
 | Elasticsearch | 可选全文检索 | 未接入任何路由 | 配置有、功能无 |
 | 技术栈 | PostgreSQL + Qdrant + HDBSCAN + DeepSeek + React | 与方案一致（前端由静态原型升级为 React 实现） | — |
 

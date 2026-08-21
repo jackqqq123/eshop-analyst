@@ -4,9 +4,11 @@
 通过改进跟踪与效果曲线验证措施是否生效，形成「客户原声 → 产品改进决策 → 效果验证」的闭环。
 
 ```
-客户原声 CSV → 清洗去重 → 情感二次打标 → HDBSCAN 聚类(c-TF-IDF + LLM 命名)
+客户原声 CSV → 清洗去重 → 情感二次打标 → UMAP 降维 + HDBSCAN 聚类(c-TF-IDF + LLM 命名)
   → 机会评分(5 因子) → LLM 改进建议 → 优先级决策 → 闭环效果曲线(PDCA)
 ```
+> 聚类阶段用 Qdrant 做**语义去重**（表述不同但意思相同 → `is_duplicate`）与**代表原声召回**（簇质心近邻检索），
+> 高维向量经 **UMAP 降维**后再 HDBSCAN；MD5 仅作 DB 唯一完整性键。
 
 ## 系统架构
 
@@ -29,10 +31,10 @@
 | 模块 | 技术 | 作用 |
 |---|---|---|
 | 数仓 | SQLite（默认）或 PostgreSQL 18 | 原声 / 主题 / 机会 / 建议 / 订单 / 闭环等表 |
-| 向量检索 | Qdrant | 原声向量缓存与语义检索 |
+| 向量检索 | Qdrant | 原声向量缓存 + **语义去重** + **代表原声召回**（`search()` 接入主链路；`mode=server|embedded`） |
 | 全文检索 | Elasticsearch（可选） | 原声内容 IK 分词检索 |
 | Embedding | 本地模型 `BAAI/bge-small-zh-v1.5`（512 维，无需 API Key） | 文本 → 向量 |
-| 聚类 | sklearn HDBSCAN + c-TF-IDF（自研简化 BERTopic） | 投诉原声密度聚类与关键词提取 |
+| 聚类 | UMAP 降维 + sklearn HDBSCAN + c-TF-IDF（自研简化 BERTopic） | 投诉原声密度聚类与关键词提取 |
 | LLM | DeepSeek（OpenAI 兼容，运行期可换 provider/model） | 主题命名 / 情感补判 / 建议生成 / 报告摘要 |
 | 后端 | FastAPI + SQLAlchemy(async) | REST API 与报表导出 |
 | 前端 | React 19 + Vite + Tailwind + ECharts | 决策看板与各业务页 |
