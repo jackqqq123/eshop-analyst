@@ -21,16 +21,17 @@ class ClusterResult:
 
 
 class Clusterer:
-    """HDBSCAN 聚类器"""
+    """HDBSCAN 聚类器（metric 可配：直接 512 维用 cosine，UMAP 降维后用 euclidean）"""
 
-    def __init__(self, min_cluster_size=12, min_samples=5, epsilon=0.15):
+    def __init__(self, min_cluster_size=12, min_samples=5, epsilon=0.15, metric="euclidean"):
         self.min_cluster_size = min_cluster_size
         self.min_samples = min_samples
         self.epsilon = epsilon
+        self.metric = metric
 
     def fit(self, X: np.ndarray) -> np.ndarray:
         model = HDBSCAN(
-            metric="cosine",
+            metric=self.metric,
             min_cluster_size=self.min_cluster_size,
             min_samples=self.min_samples,
             cluster_selection_method="eom",
@@ -39,12 +40,12 @@ class Clusterer:
         return model.labels_
 
     @staticmethod
-    def evaluate(X: np.ndarray, labels: np.ndarray) -> tuple[float, float, int]:
+    def evaluate(X: np.ndarray, labels: np.ndarray, metric: str = "euclidean") -> tuple[float, float, int]:
         non_noise = labels >= 0
         sil = 0.0
         if non_noise.sum() > 1 and len(set(labels[non_noise])) > 1:
             try:
-                sil = silhouette_score(X[non_noise], labels[non_noise], metric="cosine")
+                sil = silhouette_score(X[non_noise], labels[non_noise], metric=metric)
             except Exception:
                 sil = 0.0
         noise_ratio = float((labels == -1).mean())
@@ -67,7 +68,7 @@ class Clusterer:
                 self.min_cluster_size = mcs
                 self.min_samples = ms
                 labels = self.fit(X)
-                sil, noise, n_clu = self.evaluate(X, labels)
+                sil, noise, n_clu = self.evaluate(X, labels, metric=self.metric)
                 if n_clu < min_clusters or n_clu > max_clusters or noise > max_noise_ratio:
                     continue
                 score = sil - 0.3 * noise
@@ -79,7 +80,7 @@ class Clusterer:
             self.min_cluster_size = 12
             self.min_samples = 5
             labels = self.fit(X)
-            sil, noise, n_clu = self.evaluate(X, labels)
+            sil, noise, n_clu = self.evaluate(X, labels, metric=self.metric)
             best = (labels, sil, noise, n_clu, {"min_cluster_size": 12, "min_samples": 5})
         labels, sil, noise, n_clu, params = best
         self.min_cluster_size = params["min_cluster_size"]

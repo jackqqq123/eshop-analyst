@@ -10,6 +10,7 @@ qdrant-client
 elasticsearch
 sentence-transformers
 scikit-learn
+umap-learn
 jieba
 pandas
 python-pptx
