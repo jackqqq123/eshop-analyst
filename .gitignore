@@ -9,6 +9,7 @@ scripts/ssh_deploy.py
 data/embeddings/
 data/clusters/
 data/exports/
+data/qdrant_embedded/
 data/*.db
 data/*.db-journal
 data/*.db-wal

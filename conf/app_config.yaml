@@ -16,11 +16,15 @@ db_eshop:
   database: eshop
   path: ${oc.env:SQLITE_PATH, 'data/eshop.db'}
 
-# Qdrant 向量库（原声向量缓存 + 检索）
+# Qdrant 向量库（原声向量缓存 + 语义检索）：默认开启，host/port 可由环境覆盖
+# mode：server（连 Qdrant server，默认）| embedded（内嵌 Qdrant 引擎，无 server 的本地回归/单机）
+# 本机回归连远程 server 的 Qdrant（QDRANT_HOST=8.138.242.82）；服务器 compose 内连服务名（QDRANT_HOST=qdrant）
 qdrant:
   enabled: ${oc.env:QDRANT_ENABLED, 'true'}
-  host: 127.0.0.1
-  port: 6333
+  mode: ${oc.env:QDRANT_MODE, 'server'}
+  host: ${oc.env:QDRANT_HOST, '127.0.0.1'}
+  port: ${oc.env:QDRANT_PORT, '6333'}
+  path: ${oc.env:QDRANT_PATH, 'data/qdrant_embedded'}
   embedding_size: 512
   collection_voice: eshop_voice
 
@@ -44,12 +48,23 @@ llm:
   api_key: ${oc.env:LLM_API_KEY, ''}
   base_url: https://api.deepseek.com/v1
 
-# 聚类引擎参数（HDBSCAN，见 app/services/clustering/clusterer.py）
+# UMAP 降维（聚类前把 bge 512 维降到低维，语义近邻更稳定）
+umap:
+  n_components: 8
+  n_neighbors: 15
+  min_dist: 0.0
+  metric: cosine
+  random_state: 42
+
+# 聚类引擎参数（HDBSCAN + UMAP，见 app/services/clustering/clusterer.py）
 cluster:
   min_cluster_size: 12
   min_samples: 5
   cluster_selection_epsilon: 0.15
   rematch_threshold: 0.55
+  # 语义去重相似度阈值：bge-small-zh cosine，~0.85 才近似「表述不同但意思相同」的重复；
+  # 0.55 会把同一主题下的多条不同投诉也吞掉（该语料 ~0.70 已 66% 相似），故不能取太小。
+  dedup_threshold: 0.85
   min_clusters: 8
   max_clusters: 25
   max_noise_ratio: 0.4

@@ -37,13 +37,19 @@ class DBConfig:
 
 @dataclass
 class QdrantConfig:
-    """Qdrant 连接与向量维度配置"""
+    """Qdrant 连接与向量维度配置
+
+    - mode=server（默认）：连 Qdrant server（host/port）
+    - mode=embedded：使用内嵌 Qdrant 引擎（path，无独立 server，供本地回归/单机）
+    """
 
     host: str
     port: int
     embedding_size: int
     collection_voice: str
     enabled: bool = True
+    mode: str = "server"
+    path: str = "data/qdrant_embedded"
 
 
 @dataclass
@@ -83,9 +89,21 @@ class ClusterConfig:
     min_samples: int
     cluster_selection_epsilon: float
     rematch_threshold: float
+    dedup_threshold: float
     min_clusters: int
     max_clusters: int
     max_noise_ratio: float
+
+
+@dataclass
+class UMAPConfig:
+    """UMAP 降维参数（聚类前把 bge 512 维降到低维）"""
+
+    n_components: int
+    n_neighbors: int
+    min_dist: float
+    metric: str
+    random_state: int
 
 
 @dataclass
@@ -110,6 +128,7 @@ class AppConfig:
     es: ESConfig
     llm: LLMConfig
     cluster: ClusterConfig
+    umap: UMAPConfig
 
 
 # 项目根目录（app/conf/app_config.py -> 项目根）
