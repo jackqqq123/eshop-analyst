@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 
 from app.clients.llm_client import LLMClient
 from app.clients.pg_client import eshop_pg_client_manager
@@ -23,7 +23,9 @@ from app.services.clustering.clusterer import Clusterer
 from app.services.clustering.embedder import embed_and_store
 from app.services.clustering.keywords import topic_keywords
 from app.services.clustering.representative import representative_indices
+from app.services.clustering.semantic_dedup import semantic_dedup_marks
 from app.services.clustering.topic_namer import name_topic
+from app.services.clustering.umap_reduce import reduce_ as umap_reduce
 from app.services.emotion import run_emotion_retag
 
 log = get_logger("cluster")
@@ -63,45 +65,60 @@ async def run(use_llm_retag: bool = True):
     # ---- 3. 向量化 + 存储 ----
     X = await embed_and_store(texts, voice_ids, COLLECTION, product_map, emotion_map)
 
-    # ---- 4. HDBSCAN 聚类 + 参数扫描 + 噪声回捞 ----
-    # 投诉样本少，min_cluster_size 用更小网格
+    # ---- 3.5. Qdrant 语义去重（真正技术选型：识别「表述不同但意思相同」的重复原声）----
+    marks = await semantic_dedup_marks(
+        voice_ids, X, COLLECTION, threshold=app_config.cluster.dedup_threshold
+    )
+    keep_idx = [i for i, vid in enumerate(voice_ids) if vid not in marks]
+    drop_idx = [i for i, vid in enumerate(voice_ids) if vid in marks]
+    voices_keep = [complaint_voices[i] for i in keep_idx]
+    voice_ids_keep = [voice_ids[i] for i in keep_idx]
+    texts_keep = [texts[i] for i in keep_idx]
+    X_keep = X[keep_idx]
+    log.info("语义去重后参与聚类: %d/%d 条（剔除语义重复 %d 条）", len(voice_ids_keep), len(voice_ids), len(drop_idx))
+
+    # ---- 4. UMAP 降维 + HDBSCAN 聚类 + 参数扫描 + 噪声回捞 ----
+    X_low = umap_reduce(X_keep)
+    # 投诉样本少，min_cluster_size 用更小网格；UMAP 低维空间用 Euclid（降维输入用 cosine）
     clusterer = Clusterer(
         min_cluster_size=app_config.cluster.min_cluster_size,
         min_samples=app_config.cluster.min_samples,
         epsilon=app_config.cluster.cluster_selection_epsilon,
+        metric="euclidean",
     )
     grid = {
         "min_cluster_size": [6, 8, 12],
         "min_samples": [2, 3, 5],
     }
     params, result = clusterer.sweep(
-        X,
+        X_low,
         grid=grid,
         min_clusters=app_config.cluster.min_clusters,
         max_clusters=app_config.cluster.max_clusters,
         max_noise_ratio=app_config.cluster.max_noise_ratio,
     )
     labels, n_rematched = clusterer.rematch_noise(
-        X, result.labels, threshold=app_config.cluster.rematch_threshold
+        X_keep, result.labels, threshold=app_config.cluster.rematch_threshold
     )
-    log.info("聚类: params=%s sil=%.3f noise=%.2f clusters=%d rematch=%d",
+    log.info("聚类: params=%s sil=%.3f noise=%.2f clusters=%d rematch=%d (UMAP 降维后)",
              params, result.silhouette, result.noise_ratio, result.n_clusters, n_rematched)
 
-    # ---- 5. c-TF-IDF 主题词 + 代表原声 + LLM 命名 ----
+    # ---- 5. c-TF-IDF 主题词 + 代表原声（Qdrant 召回）+ LLM 命名 ----
     cluster_ids = sorted(set(int(l) for l in labels if l >= 0))
     docs_by_cluster: dict[int, list[str]] = {c: [] for c in cluster_ids}
-    for v, lab in zip(complaint_voices, labels):
+    for v, lab in zip(voices_keep, labels):
         if lab >= 0:
             docs_by_cluster[int(lab)].append(v.content_clean or v.content or "")
     kw_by_cluster = topic_keywords(docs_by_cluster, top_k=10)
 
     topics = []
     for c in cluster_ids:
-        members = [v for v, lab in zip(complaint_voices, labels) if int(lab) == c]
-        reps = representative_indices(X, labels, c, texts, top_k=5)
-        rep_voice_ids = [voice_ids[idx] for idx, _ in reps]
-        rep_scores = {voice_ids[idx]: score for idx, score in reps}
-        rep_texts = [texts[idx] for idx, _ in reps]
+        members = [v for v, lab in zip(voices_keep, labels) if int(lab) == c]
+        reps = await representative_indices(X_keep, labels, c, texts_keep, voice_ids_keep,
+                                            COLLECTION, top_k=5)
+        rep_voice_ids = [voice_ids_keep[idx] for idx, _ in reps]
+        rep_scores = {voice_ids_keep[idx]: score for idx, score in reps}
+        rep_texts = [texts_keep[idx] for idx, _ in reps]
         kw = kw_by_cluster.get(c, [])
         kw_words = [k["word"] for k in kw]
         # LLM 命名（用代表原声所在产品标题）
@@ -110,7 +127,7 @@ async def run(use_llm_retag: bool = True):
 
         # 元数据
         count = len(members)
-        share = count / len(complaint_voices) * 100 if complaint_voices else 0
+        share = count / len(voices_keep) * 100 if voices_keep else 0
         sent_dist = {"positive": 0, "neutral": 0, "negative": 0}
         for v in members:
             e = v.emotion_final or "neutral"
@@ -186,6 +203,18 @@ async def run(use_llm_retag: bool = True):
                 ))
         await s.commit()
         log.info("写入 topics=%d 条（batch=%s）", len(topics), batch_id)
+
+    # 持久化 Qdrant 语义去重标记（is_duplicate / dup_of_voice_id）
+    if marks:
+        async with session_factory() as s:
+            for vid, dup_of in marks.items():
+                await s.execute(
+                    update(VoiceORM)
+                    .where(VoiceORM.id == vid)
+                    .values(is_duplicate=True, dup_of_voice_id=dup_of)
+                )
+            await s.commit()
+        log.info("已标记语义重复原声 %d 条（is_duplicate=True）", len(marks))
 
     # 打印结果
     print("\n===== 聚类主题 Top10 =====")
