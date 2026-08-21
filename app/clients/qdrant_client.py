@@ -12,9 +12,15 @@ class QdrantClientManager:
         self.client: AsyncQdrantClient | None = None
 
     def init(self):
-        self.client = AsyncQdrantClient(
-            host=self.config.host, port=self.config.port, timeout=30
-        )
+        if self.config.mode == "embedded":
+            # 内嵌 Qdrant 引擎（同款 Rust 向量引擎，无独立 server）：本地回归/单机用
+            self.client = AsyncQdrantClient(
+                path=self.config.path or ":memory:", timeout=30
+            )
+        else:
+            self.client = AsyncQdrantClient(
+                host=self.config.host, port=self.config.port, timeout=30
+            )
 
     async def close(self):
         if self.client:
