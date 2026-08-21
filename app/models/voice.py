@@ -45,7 +45,9 @@ class VoiceORM(Base):
     product_id: Mapped[str | None] = mapped_column(String(64), comment="商品id")
     product_title: Mapped[str | None] = mapped_column(String(512), comment="商品标题")
     product_url: Mapped[str | None] = mapped_column(String(512))
-    dedup_key: Mapped[str | None] = mapped_column(String(64), unique=True, comment="规范化后 MD5，全局去重")
+    dedup_key: Mapped[str | None] = mapped_column(String(64), unique=True, comment="规范化后 MD5，精确去重（DB 唯一完整性键）")
+    is_duplicate: Mapped[bool] = mapped_column(Boolean, default=False, comment="Qdrant 语义去重：与本库既有原声语义重复（表述不同但意思相同）")
+    dup_of_voice_id: Mapped[int | None] = mapped_column(BigIntPK, nullable=True, comment="语义去重命中重复的原声 id（代表句/第一次出现者）")
     raw_json: Mapped[dict | None] = mapped_column(JSON, comment="源行完整快照")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
