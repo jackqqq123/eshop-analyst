@@ -15,7 +15,6 @@ from sqlalchemy import delete, func, select, update
 
 from app.clients.llm_client import LLMClient
 from app.clients.pg_client import eshop_pg_client_manager
-from app.clients.qdrant_client import qdrant_client_manager
 from app.conf.app_config import app_config
 from app.core.log import get_logger
 from app.models import TopicMembershipORM, TopicORM, VoiceORM
@@ -26,6 +25,7 @@ from app.services.clustering.representative import representative_indices
 from app.services.clustering.semantic_dedup import semantic_dedup_marks
 from app.services.clustering.topic_namer import name_topic
 from app.services.clustering.umap_reduce import reduce_ as umap_reduce
+from app.services.clustering.vector_store import get_vector_store
 from app.services.emotion import run_emotion_retag
 
 log = get_logger("cluster")
@@ -35,8 +35,9 @@ COLLECTION = app_config.qdrant.collection_voice
 
 async def run(use_llm_retag: bool = True):
     eshop_pg_client_manager.init()
+    store = get_vector_store()
     if app_config.qdrant.enabled:
-        qdrant_client_manager.init()
+        store.init()
     session_factory = eshop_pg_client_manager.session_factory
     llm = LLMClient()
 
@@ -63,11 +64,12 @@ async def run(use_llm_retag: bool = True):
     emotion_map = {v.id: v.emotion_final for v in complaint_voices}
 
     # ---- 3. 向量化 + 存储 ----
-    X = await embed_and_store(texts, voice_ids, COLLECTION, product_map, emotion_map)
+    X = await embed_and_store(texts, voice_ids, COLLECTION, product_map, emotion_map, store=store)
 
-    # ---- 3.5. Qdrant 语义去重（真正技术选型：识别「表述不同但意思相同」的重复原声）----
+    # ---- 3.5. 向量库语义去重（真正技术选型：识别「表述不同但意思相同」的重复原声）----
     marks = await semantic_dedup_marks(
-        voice_ids, X, COLLECTION, threshold=app_config.cluster.dedup_threshold
+        voice_ids, X, COLLECTION,
+        threshold=app_config.cluster.dedup_threshold, store=store,
     )
     keep_idx = [i for i, vid in enumerate(voice_ids) if vid not in marks]
     drop_idx = [i for i, vid in enumerate(voice_ids) if vid in marks]
@@ -115,7 +117,7 @@ async def run(use_llm_retag: bool = True):
     for c in cluster_ids:
         members = [v for v, lab in zip(voices_keep, labels) if int(lab) == c]
         reps = await representative_indices(X_keep, labels, c, texts_keep, voice_ids_keep,
-                                            COLLECTION, top_k=5)
+                                            COLLECTION, store=store, top_k=5)
         rep_voice_ids = [voice_ids_keep[idx] for idx, _ in reps]
         rep_scores = {voice_ids_keep[idx]: score for idx, score in reps}
         rep_texts = [texts_keep[idx] for idx, _ in reps]
@@ -222,7 +224,7 @@ async def run(use_llm_retag: bool = True):
         print(f"  [{t['category']}] {t['name']}  {t['voice_count']}条/{t['share_pct']}%  "
               f"严重度{t['severity_llm']} 关键词: {'/'.join(k['word'] for k in t['keywords'][:4])}")
 
-    await qdrant_client_manager.close()
+    await store.close()
     await eshop_pg_client_manager.close()
 
 

@@ -10,9 +10,9 @@ Qdrant 不可用时回退 numpy 质心余弦（健壮性，默认走 Qdrant）�
 
 import numpy as np
 
-from app.clients.qdrant_client import qdrant_client_manager
 from app.core.log import get_logger
 from app.services.clustering.clusterer import centroid
+from app.services.clustering.vector_store import VectorStore, get_vector_store
 
 log = get_logger("representative")
 
@@ -48,8 +48,10 @@ def _numpy_score(X: np.ndarray, labels: np.ndarray, cluster_id: int, members: np
 
 async def representative_indices(X: np.ndarray, labels: np.ndarray, cluster_id: int,
                                  texts: list[str], voice_ids: list[int], collection: str,
+                                 store: VectorStore | None = None,
                                  top_k: int = 5, min_len: int = 8, max_len: int = 160) -> list[tuple[int, float]]:
-    """返回 [(voice_idx, score)]：该簇代表原声（Qdrant 检索质心近邻 + 多样性约束）"""
+    """返回 [(voice_idx, score)]：该簇代表原声（向量库近邻，Qdrant 引擎 + 多样性约束）"""
+    store = store or get_vector_store()
     members = np.where(labels == cluster_id)[0]
     if len(members) == 0:
         return []
@@ -60,9 +62,7 @@ async def representative_indices(X: np.ndarray, labels: np.ndarray, cluster_id: 
     picked: list[tuple[int, float]] = []
     used = False
     try:
-        hits = await qdrant_client_manager.search(
-            collection, cen.tolist(), limit=max(top_k * 8, 40)
-        )
+        hits = await store.search(collection, cen.tolist(), limit=max(top_k * 8, 40))
         scores: dict[int, float] = {}
         for pid, score, _payload in hits:
             idx = id_to_idx.get(int(pid))
