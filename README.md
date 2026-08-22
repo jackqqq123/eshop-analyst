@@ -98,6 +98,8 @@ cp .env.template .env
 .venv/Scripts/python -m scripts.demo_seed         # 演示闭环数据（改进后效果曲线）
 ```
 
+> 也可用一条命令跑通以上全流程（无需 Docker / 独立服务，默认嵌入式 Qdrant）：`python -m cli.local run`（详见下文「CLI 本地部署」）。
+
 ### 5. 启动服务
 
 ```bash
@@ -129,6 +131,25 @@ V2 增量迁移（SQLite 与 PostgreSQL 共用同一套脚本）：
 .venv/Scripts/python -m scripts.merge_stores         # 店铺合并
 .venv/Scripts/python -m scripts.pg_to_sqlite         # PG → SQLite 数据迁移
 ```
+
+## CLI 本地部署（cli.local）
+
+不依赖 Docker / 独立服务，默认用**嵌入式 Qdrant**（进程内同款 Rust 引擎，零服务）一条命令跑通 M0→M1→M2→M4→闭环：
+
+```bash
+.venv/Scripts/python -m cli.local run                       # 全量：init→load→cluster→opp→sugg→demo
+.venv/Scripts/python -m cli.local run --skip-load           # 数据已导入过，跳过接入
+.venv/Scripts/python -m cli.local run --skip-llm-retag      # 跳过慢的 LLM 情感二次打标
+.venv/Scripts/python -m cli.local --backend server run      # 复用已部署 Qdrant server
+# 单节点
+.venv/Scripts/python -m cli.local init | load | cluster | opportunities | suggestions | demo
+.venv/Scripts/python -m cli.local status                    # voices/去重/主题/代表/机会/建议 统计
+.venv/Scripts/python -m cli.local topics                    # 主题 Top10
+```
+
+- **向量引擎**：默认 `QDRANT_MODE=embedded`（数据落 `data/qdrant_embedded/`）；`--backend server` 切到既定 Qdrant server（`QDRANT_HOST` 可指远程）。
+- 语义去重（`dedup_threshold=0.85`）、代表原声召回、UMAP 聚类全部走真实 Qdrant，不引入 numpy 降级后端。
+- 架构与选型见 `docs/cli-local-deployment.md`。
 
 ## 主要接口
 
