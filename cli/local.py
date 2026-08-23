@@ -161,10 +161,59 @@ _HANDLERS = {
     "topics": cmd_topics,
 }
 
+# 管线会触达 LLM 的命令（其余 init/load/opportunities/demo/status/topics 不触达，不提示）
+_LLM_COMMANDS = {"run", "cluster", "suggestions"}
+
+
+def _prompt_llm_setup() -> None:
+    """首次运行引导：未配 Key 且未跳过时，交互式询问是否立即配置 LLM API Key。
+
+    - 已有 Key / 已标记跳过 → 静默（每台机器只问一次，标记落本机 conf/llm_settings.json）
+    - 非交互终端（管道/CI）→ 静默跳过，不写标记，维持现有受限模式报错、不挂起
+    - 保存或跳过 → 都落 onboarded 标记；保存时 Key 写根 .env 并同步进当前进程，后续 LLM 步骤立即可用
+    """
+    from app.clients.llm_client import (
+        load_runtime_llm,
+        mark_onboarded,
+        needs_llm_setup,
+        save_env_llm_key,
+    )
+
+    if not needs_llm_setup() or not sys.stdin.isatty():
+        return
+    cfg = load_runtime_llm()
+    print("[llm-setup] 首次运行：检测到尚未配置 LLM API Key。")
+    print(f"           当前默认 Provider={cfg.provider} Model={cfg.model_name} "
+          f"Base URL={cfg.base_url}")
+    print("           LLM 负责：主题命名 / 情感打标 / 改进建议生成 / AI 副驾 / 周报叙述。")
+    print("           跳过则进入受限模式：这些功能在真正调用时会提示「未配置」，")
+    print("           之后可随时在网页「设置」页或编辑 .env 的 LLM_API_KEY 补上。")
+    try:
+        resp = input("立即配置 LLM API Key？[y/N] ").strip().lower()
+    except EOFError:
+        return  # 非交互 EOF：不写标记，下次交互运行仍会问
+    if resp in ("y", "yes"):
+        try:
+            key = input("请输入 API Key: ").strip()
+        except EOFError:
+            key = ""
+        if key:
+            if not save_env_llm_key(key):
+                print("[llm-setup] 未找到根 .env：Key 仅本次进程生效，重启后需重新填写。")
+        else:
+            print("[llm-setup] 未填写 Key，进入受限模式。")
+    else:
+        print("[llm-setup] 已选择受限模式（未配置 LLM API Key）。")
+    mark_onboarded()
+    print("[llm-setup] 引导完成：如后续需要补配，请在网页「设置」页填写或编辑 .env 的 LLM_API_KEY。")
+
 
 def main():
     args = build_parser().parse_args()
     _set_backend(args.backend)
+    # 首次运行引导：必须在 asyncio.run 之前（事件循环内 input() 会阻塞）
+    if args.cmd in _LLM_COMMANDS:
+        _prompt_llm_setup()
     from app.conf.app_config import app_config
 
     print(f"[cli.local] backend={args.backend} | dbt={app_config.db_eshop.type} | "

@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/layout/Sidebar";
 import AssistantPanel from "./components/layout/AssistantPanel";
+import LLMSetupModal from "./components/LLMSetupModal";
+import { api } from "./lib/api";
 import { useStoreId } from "./lib/storeFilter";
 import { AssistantCtx } from "./lib/assistantCtx";
 import Overview from "./pages/Overview";
@@ -24,6 +26,24 @@ export default function App() {
   const [assistantOpen, setAssistantOpen] = useState(true);
   const storeId = useStoreId();
   const openAssistant = () => setAssistantOpen(true);
+
+  // 首次运行 LLM 配置引导：读服务端 onboarded 标记，仅未配 Key 且未跳过时弹一次
+  const [setup, setSetup] = useState<null | { needs: boolean; settings: any }>(null);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getSettings()
+      .then((s) => {
+        if (!cancelled) setSetup({ needs: !!s.needs_llm_setup, settings: s });
+      })
+      .catch(() => {
+        // 设置接口失败绝不阻塞应用；配置好的实例 needs=false，零闪烁
+        if (!cancelled) setSetup({ needs: false, settings: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <AssistantCtx.Provider value={openAssistant}>
@@ -52,6 +72,13 @@ export default function App() {
         </main>
         <AssistantPanel open={assistantOpen} onClose={() => setAssistantOpen(false)} storeId={storeId} />
       </div>
+      {/* 首次运行 LLM 配置弹窗：一次性门控，只在此处挂全局 */}
+      {setup?.needs && (
+        <LLMSetupModal
+          settings={setup.settings}
+          onDone={() => setSetup({ needs: false, settings: setup.settings })}
+        />
+      )}
     </AssistantCtx.Provider>
   );
 }

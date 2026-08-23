@@ -12,6 +12,8 @@ interface LLMSettings {
   model: string;
   api_key_masked: string;
   base_url: string;
+  onboarded: boolean;
+  needs_llm_setup: boolean;
 }
 
 interface Health {

@@ -17,6 +17,16 @@ def _env_llm_key() -> str:
     return os.environ.get("LLM_API_KEY", app_config.llm.api_key)
 
 
+def _read_settings_file() -> dict:
+    """读取运行期设置文件（缺失/损坏返回 {}），供 load/mark 统一复用。"""
+    if not SETTINGS_FILE.exists():
+        return {}
+    try:
+        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 def load_runtime_llm() -> LLMConfig:
     """读取运行时 LLM 设置（有文件则覆盖非敏感项），Key 只来自 .env，打码给前端"""
     cfg = LLMConfig(
@@ -25,36 +35,25 @@ def load_runtime_llm() -> LLMConfig:
         api_key=_env_llm_key(),
         base_url=app_config.llm.base_url,
     )
-    if SETTINGS_FILE.exists():
-        try:
-            data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-            cfg.provider = data.get("provider", cfg.provider)
-            cfg.model_name = data.get("model", cfg.model_name)
-            cfg.base_url = data.get("base_url", cfg.base_url)
-            # 兼容历史文件：若 json 里残留 api_key 且 .env 未配置，迁移到 .env 后再忽略
-            legacy_key = data.get("api_key")
-            if legacy_key and not os.environ.get("LLM_API_KEY"):
-                save_env_llm_key(legacy_key)
-        except Exception:
-            pass
+    data = _read_settings_file()
+    cfg.provider = data.get("provider", cfg.provider)
+    cfg.model_name = data.get("model", cfg.model_name)
+    cfg.base_url = data.get("base_url", cfg.base_url)
+    # 兼容历史文件：若 json 里残留 api_key 且 .env 未配置，迁移到 .env 后再忽略
+    legacy_key = data.get("api_key")
+    if legacy_key and not os.environ.get("LLM_API_KEY"):
+        save_env_llm_key(legacy_key)
     return cfg
 
 
 def save_runtime_llm(cfg: LLMConfig):
-    """保存运行时设置。API Key 不写入 json（只写 provider/model/base_url），避免明文落盘。"""
+    """保存运行时设置。API Key 不写入 json（仅写 provider/model/base_url 三项，其余键如 onboarded 保留）。"""
+    data = _read_settings_file()
+    data["provider"] = cfg.provider
+    data["model"] = cfg.model_name
+    data["base_url"] = cfg.base_url
     SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS_FILE.write_text(
-        json.dumps(
-            {
-                "provider": cfg.provider,
-                "model": cfg.model_name,
-                "base_url": cfg.base_url,
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+    SETTINGS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def save_env_llm_key(api_key: str) -> bool:
@@ -74,6 +73,27 @@ def save_env_llm_key(api_key: str) -> bool:
     env_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
     os.environ["LLM_API_KEY"] = api_key  # 当前进程立即生效
     return True
+
+
+# ---------- 首次运行引导标记（onboarded，Web 与 CLI 共用同一事实源） ----------
+
+
+def is_onboarded() -> bool:
+    """是否已引导过（无论填过 Key 还是选择跳过）。标记存 llm_settings.json，服务端/本机各一份。"""
+    return bool(_read_settings_file().get("onboarded", False))
+
+
+def mark_onboarded() -> None:
+    """持久化"已引导过"标记（读改写，保留 provider/model/base_url）。幂等。"""
+    data = _read_settings_file()
+    data["onboarded"] = True
+    SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    SETTINGS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def needs_llm_setup() -> bool:
+    """首次运行判定：无 Key 且尚未引导过 → 该提示。已有 Key 的存量部署恒为 False，不会弹。"""
+    return not _env_llm_key() and not is_onboarded()
 
 
 def mask_key(key: str) -> str:

@@ -7,8 +7,11 @@ from pydantic import BaseModel
 
 from app.clients.llm_client import (
     LLMConfig,
+    is_onboarded,
     load_runtime_llm,
+    mark_onboarded,
     mask_key,
+    needs_llm_setup,
     save_env_llm_key,
     save_runtime_llm,
 )
@@ -24,6 +27,8 @@ class LLMSettingsIn(BaseModel):
     model: str | None = None
     api_key: str | None = None
     base_url: str | None = None
+    # 首次运行引导标记：True=已填过 Key 或已选择跳过；None=设置页常规保存，不动标记
+    onboarded: bool | None = None
 
 
 class LLMSettingsOut(BaseModel):
@@ -31,6 +36,8 @@ class LLMSettingsOut(BaseModel):
     model: str
     api_key_masked: str
     base_url: str
+    onboarded: bool
+    needs_llm_setup: bool
 
 
 @router.get("/health")
@@ -62,11 +69,19 @@ async def get_llm_settings():
         model=cfg.model_name,
         api_key_masked=mask_key(cfg.api_key),
         base_url=cfg.base_url,
+        onboarded=is_onboarded(),
+        needs_llm_setup=needs_llm_setup(),
     )
 
 
 @router.put("/settings/llm")
 async def put_llm_settings(body: LLMSettingsIn):
+    # 首次运行「跳过」：仅置 onboarded 标记，其余字段全空，免去一次无谓读写
+    if body.onboarded is True and all(v is None for v in (
+        body.provider, body.model, body.api_key, body.base_url
+    )):
+        mark_onboarded()
+        return {"ok": True}
     cfg = load_runtime_llm()
     if body.provider is not None:
         cfg.provider = body.provider
@@ -78,4 +93,6 @@ async def put_llm_settings(body: LLMSettingsIn):
     if body.base_url is not None:
         cfg.base_url = body.base_url
     save_runtime_llm(cfg)
+    if body.onboarded is True:
+        mark_onboarded()
     return {"ok": True}
