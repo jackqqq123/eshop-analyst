@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>方向A · 工作台 Studio Deck — 原声洞察</title>
+<style>
+  /* ============================================================
+     原声洞察 · Commerce Copilot — 方向A 「工作台 Studio Deck」
+     安静编辑级仪表：蓝系统 + 琥珀限量；发丝 + 基线网格；数字 tabular。
+     ============================================================ */
+  :root{
+    --bg:#F6F7F9; --card:#FFFFFF; --ink:#10141E; --ink2:#4B5364; --ink3:#7A828F;
+    --border:#E2E5EA; --border-strong:#CFD4DC;
+    --blue:#2E6BE6; --blue-soft:#EAEFFF; --blue-mid:#20336B;
+    --amber:#F0A24A; --amber-soft:#FFF3E2; --amber-ink:#9A5A12;
+    --teal:#2E8F7A; --teal-soft:#E4F3EE; --teal-ink:#1A5E50;
+    --red:#D84A45; --red-soft:#FAE7E6; --red-ink:#9C2B27;
+    --line:#EDEFF2;
+    --sans:"LarkHackSafariFont","LarkEmojiFont","LarkChineseQuote",-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Microsoft Yahei","Hiragino Sans GB",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans); background:var(--bg); color:var(--ink);
+    font-size:13px; line-height:1.5; -webkit-font-smoothing:antialiased;
+    font-feature-settings:"tnum" 1; --webkit-font-feature-settings:"tnum" 1;
+  }
+  .num{font-variant-numeric:tabular-nums}
+  /* ---------- 布局骨架：顶指令条 + 左栅格栏 + 主区 + 右 AI 托盘 ---------- */
+  .app{display:flex;height:100vh;max-height:100vh;overflow:hidden}
+  /* 右侧：指令条 + 内容（主区 + AI 托盘） */
+  .right{display:flex;flex-direction:column;flex:1;min-width:0}
+  .content{display:flex;flex:1;min-height:0}
+  /* 左侧栅格栏 */
+  .rail{
+    width:200px;flex-shrink:0;background:var(--card);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .brand{display:flex;align-items:center;gap:10px;padding:18px 18px 16px;border-bottom:1px solid var(--border)}
+  .brand .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#f7923b,#f4b24e);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .brand .mark svg{width:16px;height:16px;color:#fff}
+  .brand .t{font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+  .brand .s{font-size:10.5px;color:var(--ink3);margin-top:1px}
+  .nav{flex:1;overflow-y:auto;padding:12px 10px}
+  .nav .grp{font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--ink3);text-transform:uppercase;padding:14px 8px 6px}
+  .nav .itm{display:flex;align-items:center;gap:9px;height:33px;padding:0 9px;border-radius:7px;color:var(--ink2);font-size:13px;text-decoration:none;margin-bottom:2px}
+  .nav .itm svg{width:15px;height:15px;opacity:.75}
+  .nav .itm:hover{background:#F1F3F6;color:var(--ink)}
+  .nav .itm.on{background:var(--blue-soft);color:var(--blue-mid);font-weight:600}
+  .nav .itm.on svg{opacity:1}
+  .rail .foot{padding:12px 18px;border-top:1px solid var(--border);font-size:10px;color:var(--ink3)}
+  /* 顶部指令条（在 .right 内的第一行） */
+  .cmdbar{
+    height:56px;flex-shrink:0;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 24px;
+  }
+  .cmdbar .pg h1{font-size:16px;font-weight:640;letter-spacing:-.01em}
+  .cmdbar .pg p{font-size:11px;color:var(--ink3);margin-top:0px}
+  .cmdbar .sep{width:1px;height:22px;background:var(--border)}
+  .seg{display:flex;background:#EEF0F4;border-radius:7px;padding:2px}
+  .seg button{border:0;background:transparent;padding:5px 11px;font-size:12px;color:var(--ink2);border-radius:5px;font-family:inherit;cursor:pointer}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .select{position:relative}
+  .select select{appearance:none;height:32px;background:#F2F3F6;border:1px solid var(--border);border-radius:7px;padding:0 30px 0 11px;font-size:12px;color:var(--ink);font-family:inherit;cursor:pointer}
+  .select svg{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--ink3);pointer-events:none}
+  .search{flex:1;max-width:320px;display:flex;align-items:center;gap:8px;background:#F2F3F6;border:1px solid var(--border);border-radius:7px;height:32px;padding:0 11px}
+  .search svg{width:14px;height:14px;color:var(--ink3)}
+  .search input{border:0;background:transparent;font-size:12.5px;color:var(--ink);outline:0;flex:1;font-family:inherit;font-feature-settings:"tnum" 1}
+  .search input::placeholder{color:var(--ink3)}
+  .cmdbar .spacer{flex:1}
+  .btn-ai{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 14px;border-radius:7px;border:0;font-family:inherit;
+    background:linear-gradient(90deg,#f7902f,#f5b04a);color:#171410;font-weight:600;font-size:12.5px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.07)}
+  .btn-ai svg{width:14px;height:14px}
+  /* 主区 */
+  .main{flex:1;min-width:0;overflow-y:auto;padding:22px 24px 40px}
+  .main::-webkit-scrollbar{display:none}
+  /* 读数带 KPI：连续发丝分隔，非盒装卡 */
+  .readband{
+    display:grid;grid-template-columns:repeat(6,1fr);background:transparent;
+    gap:0;margin-bottom:22px;
+  }
+  .readband .cell{padding:2px 18px 2px 0;position:relative}
+  .readband .cell + .cell{padding-left:18px}
+  .readband .cell + .cell::before{content:"";position:absolute;left:0;top:8px;bottom:2px;width:1px;background:var(--border)}
+  .readband .k{font-size:11px;color:var(--ink3);font-weight:500;display:flex;align-items:center;gap:5px}
+  .readband .k .dot{width:6px;height:6px;border-radius:50%}
+  .readband .v{font-size:25px;font-weight:680;letter-spacing:-.02em;line-height:1.15;margin-top:3px}
+  .readband .v small{font-size:12px;font-weight:500;color:var(--ink3);margin-left:2px}
+  .readband .sub{font-size:10.5px;color:var(--ink3);margin-top:2px;display:flex;align-items:center;gap:6px}
+  .spark{margin-top:5px;display:block}
+  .delta{font-size:10.5px;font-weight:600;display:inline-flex;align-items:center;gap:2px}
+  .delta.up{color:var(--teal-ink)} .delta.down{color:var(--red-ink)}
+  .delta svg{width:9px;height:9px}
+  /* 卡片网格 */
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative}
+  .card .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:14px}
+  .card .hd h3{font-size:13.5px;font-weight:640;letter-spacing:-.005em}
+  .card .hd .hint{margin-left:auto;font-size:10.5px;color:var(--ink3)}
+  .card .hd .tag{font-size:10px;font-weight:600;color:var(--ink3);background:#F1F3F6;border-radius:4px;padding:2px 6px}
+  /* 横向条形（Top10） */
+  .bars{display:flex;flex-direction:column;gap:9px}
+  .brow{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:12px}
+  .brow .lb{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brow .track{height:10px;background:#EFF1F4;border-radius:3px;overflow:hidden}
+  .brow .fill{height:100%;border-radius:3px;background:var(--blue)}
+  .brow .val{font-size:12px;color:var(--ink2);text-align:right}
+  /* 环形图 */
+  .donut{display:flex;align-items:center;gap:14px}
+  .donut svg{width:128px;height:128px;flex-shrink:0}
+  .donut .leg{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0}
+  .donut .leg .li{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink2);white-space:nowrap}
+  .donut .leg .li .c{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+  .donut .leg .li .nm{overflow:hidden;text-overflow:ellipsis}
+  .donut .leg .li .pc{margin-left:auto;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
+  /* 情感三档 */
+  .sent{display:flex;flex-direction:column;gap:9px}
+  .sent .row{display:grid;grid-template-columns:52px 1fr 40px;align-items:center;gap:10px}
+  .sent .lb{font-size:12px;color:var(--ink2)}
+  .sent .track{height:12px;background:#EFF1F4;border-radius:3px;overflow:hidden}
+  .sent .v{font-size:12px;color:var(--ink2);text-align:right}
+  /* 趋势线 */
+  .trend{width:100%;display:block}
+  /* 数据诚实徽标 */
+  .honesty{display:flex;align-items:center;gap:9px;margin:0 0 16px}
+  .honesty .hb{font-size:10.5px;font-weight:600;border-radius:4px;padding:3px 8px}
+  .hb.real{background:var(--blue-soft);color:var(--blue-mid)}
+  .hb.demo{background:var(--amber-soft);color:var(--amber-ink)}
+  .honesty .note{font-size:10.5px;color:var(--ink3)}
+  /* AI 停靠托盘 */
+  .dock{
+    width:336px;flex-shrink:0;background:var(--card);border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0;
+  }
+  .dock .dhead{padding:16px 18px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,#FFF8EF,#FFEFD9);display:flex;align-items:center;gap:10px}
+  .dock .dhead .dm{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#f7923b,#f4b24e);display:flex;align-items:center;justify-content:center}
+  .dock .dhead .dm svg{width:15px;height:15px;color:#fff}
+  .dock .dhead .dt{font-size:13px;font-weight:640}
+  .dock .dhead .ds{font-size:10.5px;color:var(--ink3)}
+  .dock .dhead .x{margin-left:auto;border:0;background:transparent;color:var(--ink3);cursor:pointer;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+  .dock .dhead .x:hover{background:#F3F0EA}
+  .dock .body{flex:1;overflow-y:auto;padding:18px}
+  .dock .body::-webkit-scrollbar{display:none}
+  .welcome{font-size:12.5px;color:var(--ink2);line-height:1.65}
+  .msg-user{background:var(--blue);color:#fff;border-radius:9px 9px 3px 9px;padding:9px 12px;font-size:12px;max-width:88%;margin-left:auto;width:fit-content;margin-bottom:10px;line-height:1.55}
+  .msg-ai{background:#F3F4F6;border:1px solid var(--line);border-radius:9px 9px 9px 3px;padding:10px 12px;font-size:12px;color:var(--ink);line-height:1.6;margin-bottom:12px}
+  .msg-ai h4{font-size:12.5px;margin-bottom:4px}
+  .msg-ai ul{margin:6px 0 0;padding-left:14px}
+  .msg-ai li{margin-bottom:3px}
+  .msg-ai code{background:#fff;border:1px solid var(--line);border-radius:3px;padding:0 3px;font-size:11px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .chip{border:1px solid var(--border);background:#fff;border-radius:6px;padding:5px 10px;font-size:11px;color:var(--ink2);cursor:pointer;font-family:inherit}
+  .chip:hover{border-color:var(--blue);color:var(--blue-mid)}
+  .dinput{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center}
+  .dinput input{flex:1;height:34px;border:1px solid var(--border);border-radius:7px;background:transparent;padding:0 11px;font-size:12.5px;font-family:inherit;color:var(--ink);outline:0;font-feature-settings:"tnum" 1}
+  .dinput input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(46,107,230,.14)}
+  .didx{height:34px;padding:0 12px;border:0;border-radius:7px;background:var(--blue);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px}
+  .didx svg{width:13px;height:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 左栅格栏 -->
+  <aside class="rail">
+    <div class="brand">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h2.5l2-4 3 8 2.5-5.5L15 14h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19.5" cy="9" r="1.5" fill="currentColor"/></svg></span>
+      <div><div class="t">客户原声洞察</div><div class="s">从原声到决策</div></div>
+    </div>
+    <nav class="nav">
+      <div class="grp">产品</div>
+      <a class="itm" href="#"><svg><path d="M12 3v18M3 12h18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>数据录入</a>
+      <a class="itm on" href="#"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg>概览</a>
+      <div class="grp">分析</div>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>问题挖掘</a>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18" stroke="currentColor" stroke-width="1.3"/></svg>退货归因</a>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>改进机会</a>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9z"/><path d="M14 3v6h6" stroke="currentColor" stroke-width="1.4"/></svg>改进跟踪</a>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M4 19V6a2 2 0 0 1 2-2h9l5 5v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="1.4"/></svg>OA 工单</a>
+      <div class="grp">运营</div>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10v4M12 10v4M16 10v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>报告中心</a>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M3 9l9-6 9 6M5 9v9M19 9v9M9 18v-5h6v5" stroke="currentColor" stroke-width="1.4"/></svg>店铺管理</a>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M5 7h14l-1 13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="1.4"/></svg>技术文档</a>
+      <a class="itm" href="#"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4 12H2M22 12h-2M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>设置</a>
+    </nav>
+    <div class="foot">© 26 · 原型 2026-08 批次</div>
+  </aside>
+
+  <div class="right">
+  <!-- 命令条 -->
+  <header class="cmdbar">
+    <div class="pg"><h1>客户原声概览</h1><p>跨渠道客户反馈声量 / 投诉 / 主题分布一览</p></div>
+    <div class="sep"></div>
+    <div class="seg"><button class="on">全部</button><button>近 7 天</button><button>近 1 月</button></div>
+    <div class="sep"></div>
+    <div class="select"><select><option>全部店铺</option><option>小熊电器</option><option>小熊电器官方旗舰店</option><option>小熊电器官方店</option></select><svg viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input placeholder="搜原声 / 商品 / 主题…" /></div>
+    <div class="spacer"></div>
+    <button class="btn-ai"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z" fill="currentColor"/></svg>AI 副驾</button>
+  </header>
+
+  <div class="content">
+  <!-- 主区 -->
+  <main class="main">
+    <!-- 读数带 KPI -->
+    <div class="readband">
+      <div class="cell"><div class="k"><span class="dot" style="background:var(--blue)"></span>总原声</div><div class="v">1,101<small>条</small></div><div class="sub"><span class="delta up"><svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>8.9%</span><svg class="spark" width="70" height="18"><polyline points="0,13 12,10 24,12 36,6 48,9 60,4 70,6" fill="none" stroke="#2E6BE6" stroke-width="1.6"/></svg></div></div>
+      <div class="cell"><div class="k"><span class="dot" style="background:var(--red)"></span>投诉数</div><div class="v">466<small>条</small></div><div class="sub">占比 42.3%<svg class="spark" width="70" height="18"><polyline points="0,9 12,11 24,8 36,10 48,7 60,5 70,8" fill="none" stroke="#D84A45" stroke-width="1.6"/></svg></div></div>
+      <div class="cell"><div class="k"><span class="dot" style="background:var(--amber)"></span>主题数</div><div class="v">13<small>个</small></div><div class="sub">去重后聚类</div></div>
+      <div class="cell"><div class="k"><span class="dot" style="background:var(--teal)"></span>改进建议</div><div class="v">8<small>条</small></div><div class="sub">LLM 生成</div></div>
+      <div class="cell"><div class="k"><span class="dot" style="background:#8a93a1"></span>好评率</div><div class="v"><span style="color:var(--teal-ink)">—</span></div><div class="sub">未导入评价</div></div>
+      <div class="cell"><div class="k"><span class="dot" style="background:#8a93a1"></span>闭环完成率</div><div class="v">0.0<small>%</small></div><div class="sub">2 项任务 · 0 完成</div></div>
+    </div>
+
+    <!-- 诚实徽标 -->
+    <div class="honesty">
+      <span class="hb real">真实 · 原声/订单</span>
+      <span class="hb demo">演示 · 效果曲线</span>
+      <span class="note">口径：退货率 = 退款成功 / 订单总数</span>
+    </div>
+
+    <!-- Top10 + 品类环形 -->
+    <div class="grid">
+      <div class="card" style="grid-column:span 8">
+        <div class="hd"><h3>Top10 反馈类型</h3><span class="tag">按声量降序</span><span class="hint">原声 · 天猫 / 1101 条</span></div>
+        <div class="bars">
+          <div class="brow"><span class="lb">退换货物流问题</span><div class="track"><div class="fill" style="width:82%"></div></div><span class="val num">82</span></div>
+          <div class="brow"><span class="lb">充电故障</span><div class="track"><div class="fill" style="width:53%"></div></div><span class="val num">53</span></div>
+          <div class="brow"><span class="lb">玻璃壶破裂</span><div class="track"><div class="fill" style="width:51%"></div></div><span class="val num">51</span></div>
+          <div class="brow"><span class="lb">电饭煲烹饪异常</span><div class="track"><div class="fill" style="width:47%"></div></div><span class="val num">47</span></div>
+          <div class="brow"><span class="lb">售后维修难</span><div class="track"><div class="fill" style="width:24%"></div></div><span class="val num">24</span></div>
+          <div class="brow"><span class="lb">内胆配件咨询</span><div class="track"><div class="fill" style="width:20%"></div></div><span class="val num">20</span></div>
+          <div class="brow"><span class="lb">安装进出水需求</span><div class="track"><div class="fill" style="width:16%"></div></div><span class="val num">16</span></div>
+          <div class="brow"><span class="lb">漏水问题</span><div class="track"><div class="fill" style="width:16%"></div></div><span class="val num">16</span></div>
+          <div class="brow"><span class="lb">适配性差</span><div class="track"><div class="fill" style="width:14%"></div></div><span class="val num">14</span></div>
+          <div class="brow"><span class="lb">进水故障与安装</span><div class="track"><div class="fill" style="width:13%"></div></div><span class="val num">13</span></div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:span 4">
+        <div class="hd"><h3>品类声量分布</h3><span class="hint">各品类占比</span></div>
+        <div class="donut">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="45" fill="none" stroke="#EDF0F3" stroke-width="14"/>
+            <circle cx="60" cy="60" r="45" fill="none" stroke="#2E6BE6" stroke-width="14" stroke-dasharray="90 192" transform="rotate(-90 60 60)" stroke-linecap="round"/>
+            <circle cx="60" cy="60" r="45" fill="none" stroke="#F0A24A" stroke-width="14" stroke-dasharray="58 224" transform="rotate(78 60 60)" stroke-linecap="round"/>
+            <circle cx="60" cy="60" r="45" fill="none" stroke="#3A8A75" stroke-width="14" stroke-dasharray="42 240" transform="rotate(175 60 60)" stroke-linecap="round"/>
+            <circle cx="60" cy="60" r="45" fill="none" stroke="#8a93a1" stroke-width="14" stroke-dasharray="22 260" transform="rotate(246 60 60)" stroke-linecap="round"/>
+            <text x="60" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="#10141E">1,101</text>
+            <text x="60" y="74" text-anchor="middle" font-size="8" fill="#7A828F">总声量</text>
+          </svg>
+          <div class="leg">
+            <div class="li"><span class="c" style="background:#2E6BE6"></span><span class="nm">养生壶</span><span class="pc">32%</span></div>
+            <div class="li"><span class="c" style="background:#F0A24A"></span><span class="nm">电饭煲</span><span class="pc">24%</span></div>
+            <div class="li"><span class="c" style="background:#3A8A75"></span><span class="nm">洗袜机</span><span class="pc">20%</span></div>
+            <div class="li"><span class="c" style="background:#8a93a1"></span><span class="nm">抽水器/其他</span><span class="pc">24%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 情感 + 趋势 -->
+    <div class="grid" style="margin-top:16px">
+      <div class="card" style="grid-column:span 4">
+        <div class="hd"><h3>情感分布</h3><span class="hint">正 / 中 / 负</span></div>
+        <div class="sent">
+          <div class="row"><span class="lb">正向</span><div class="track"><div class="fill" style="width:6%;background:#2E8F7A"></div></div><span class="v num">39</span></div>
+          <div class="row"><span class="lb">中性</span><div class="track"><div class="fill" style="width:83%;background:#8a93a1"></div></div><span class="v num">603</span></div>
+          <div class="row"><span class="lb">负向</span><div class="track"><div class="fill" style="width:63%;background:#D84A45"></div></div><span class="v num">459</span></div>
+        </div>
+      </div>
+      <div class="card" style="grid-column:span 8">
+        <div class="hd"><h3>每日声量趋势</h3><span class="hint">近 14 天</span></div>
+        <svg class="trend" viewBox="0 0 520 150" height="150">
+          <g stroke="#EFF1F4" stroke-width="1"><line x1="0" y1="30" x2="520" y2="30"/><line x1="0" y1="60" x2="520" y2="60"/><line x1="0" y1="90" x2="520" y2="90"/><line x1="0" y1="120" x2="520" y2="120"/></g>
+          <path d="M0,110 L40,104 L80,116 L120,96 L160,108 L200,90 L240,100 L280,82 L320,92 L360,74 L400,86 L440,66 L480,78 L520,58 L520,150 L0,150 Z" fill="rgba(46,107,230,.12)"/>
+          <path d="M0,110 L40,104 L80,116 L120,96 L160,108 L200,90 L240,100 L280,82 L320,92 L360,74 L400,86 L440,66 L480,78 L520,58" fill="none" stroke="#2E6BE6" stroke-width="2"/>
+          <g fill="#2E6BE6"><circle cx="0" cy="110" r="2.6"/><circle cx="40" cy="104" r="2.6"/><circle cx="120" cy="96" r="2.6"/><circle cx="200" cy="90" r="2.6"/><circle cx="280" cy="82" r="2.6"/><circle cx="360" cy="74" r="2.6"/><circle cx="440" cy="66" r="2.6"/><circle cx="520" cy="58" r="2.6"/></g>
+          <g fill="#7A828F" font-size="9"><text x="0" y="142">07-21</text><text x="400" y="142" text-anchor="end">08-03</text></g>
+        </svg>
+      </div>
+    </div>
+  </main>
+
+  <!-- AI 停靠托盘 -->
+  <aside class="dock">
+    <div class="dhead">
+      <span class="dm"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z" fill="currentColor"/></svg></span>
+      <div><div class="dt">AI 副驾</div><div class="ds">基于平台真实数据回答</div></div>
+      <button class="x"><svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="msg-ai">你好，我是小熊电器的 AI 副驾。可以从客户原声里帮你找「先改什么、改完有没有效果」。点一个快捷问题试试。</div>
+      <div class="msg-user">本周数据概览</div>
+      <div class="msg-ai">
+        <h4>数据概览（全部店铺）</h4>
+        总原声 <code>1,101</code> 条，其中投诉 <code>466</code> 条（占比 42.3%）。<br/>
+        聚类出 <code>13</code> 个主题、<code>8</code> 条改进建议，闭环完成率 <code>0.0%</code>。<br/>
+        想看哪类问题最集中？点「TOP3 改进机会」。
+      </div>
+      <div class="chips">
+        <button class="chip">本周数据概览</button><button class="chip">TOP3 改进机会</button><button class="chip">退货率分析</button><button class="chip">生成周报</button>
+      </div>
+    </div>
+    <div class="dinput">
+      <input placeholder="问 AI 副驾…" />
+      <button class="didx"><svg viewBox="0 0 24 24" fill="none"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    </div>
+  </aside>
+  </div><!-- /content -->
+  </div><!-- /right -->
+</div>
+</body>
+</html>

@@ -103,7 +103,7 @@ export default function Settings() {
               <input
                 value={provider}
                 onChange={(e) => setProvider(e.target.value)}
-                className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+                className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -111,7 +111,7 @@ export default function Settings() {
               <input
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
-                className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+                className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -121,7 +121,7 @@ export default function Settings() {
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={cfg?.api_key_masked || "输入新的 API Key"}
-                className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+                className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
               />
               <div className="text-[11px] text-ink-3 mt-1">当前已保存：{cfg?.api_key_masked || "-"}（留空则保持不变）</div>
             </div>
@@ -130,14 +130,14 @@ export default function Settings() {
               <input
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
-                className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+                className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
               />
             </div>
             <div className="flex items-center gap-3 pt-1">
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-primary-ink text-[12px] font-semibold hover:bg-primary-hover disabled:opacity-60"
               >
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                 保存配置

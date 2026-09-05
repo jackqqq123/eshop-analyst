@@ -1,45 +1,56 @@
 ---
-name: 原声洞察 — Commerce Copilot
-description: 小熊电器客户体验分析平台（AI 驱动的电商运营看板）
+name: 原声洞察 — 舱 Copilot Cockpit
+description: 小熊电器客户体验分析平台（AI 驱动的电商运营看板）· 方向C「舱」世界
 colors:
-  primary: "#2463EB"
-  sidebar-accent: "#E0EAFF"
-  brand-warm: "#F39C3C"
-  good: "#2A9D8F"
-  bad: "#E63946"
-  background: "#FFFFFF"
-  foreground: "#171F31"
-  muted-surface: "#F3F4F6"
-  muted-foreground: "#68707A"
-  border: "#DFE2E7"
+  primary: "#F0A24A"            # 暖琥珀 —— 系统唯一操作色（接管原信号蓝角色）
+  primary-hover: "#E19037"
+  primary-active: "#C87A28"
+  primary-soft: "#2A2117"
+  primary-ink: "#1A1512"         # 琥珀上的深字（≥4.5:1）
+  brand: "#F0A24A"               # 品牌暖琥珀（限量）
+  brand-text: "#FFC57A"          # 琥珀上的亮字（暗底）
+  blue: "#7C9BE8"                # 冷蓝降级点缀（图表第二序列/冷数据）
+  background: "#16130F"          # 暖炭底
+  card: "#1F1B15"
+  panel: "#262019"
+  border: "#312A20"
+  foreground: "#F5EEE1"
+  muted-foreground: "#B4A897"
+  faint-foreground: "#7E7361"    # 弱/占位文字
+  good: "#37A083"                # Hearth Teal (token: pos)
+  good-soft: "#152B24"           # token: pos-soft
+  good-text: "#8FD6BE"           # token: pos-text
+  bad: "#E06A54"                 # Ember Red (token: neg)
+  bad-soft: "#2C1915"            # token: neg-soft
+  bad-text: "#F0A08C"            # token: neg-text
 typography:
   display:
-    fontSize: "24px"
+    fontSize: "64px"
     fontWeight: 700
-    lineHeight: 1.2
+    lineHeight: 0.98
+    letterSpacing: "-0.03em"
   headline:
-    fontSize: "20px"
+    fontSize: "15px"
     fontWeight: 600
     lineHeight: 1.3
-    letterSpacing: "-0.01em"
   title:
-    fontSize: "16px"
+    fontSize: "12.5px"
     fontWeight: 600
     lineHeight: 1.4
   body:
     fontFamily: "LarkHackSafariFont, LarkEmojiFont, LarkChineseQuote, -apple-system, BlinkMacSystemFont, Helvetica Neue, Tahoma, PingFang SC, Microsoft Yahei, Arial, Hiragino Sans GB, sans-serif"
-    fontSize: "14px"
+    fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontSize: "12px"
+    fontSize: "11px"
     fontWeight: 500
     lineHeight: 1.4
 rounded:
-  sm: "4px"
-  md: "6px"
-  lg: "8px"
-  xl: "12px"
+  sm: "6px"
+  md: "8px"
+  lg: "10px"
+  xl: "14px"
 spacing:
   xs: "4px"
   sm: "8px"
@@ -48,191 +59,191 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "#FFFFFF"
+    textColor: "{colors.primary-ink}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
     height: "36px"
   button-secondary:
-    backgroundColor: "{colors.muted-surface}"
+    backgroundColor: "{colors.panel}"
     textColor: "{colors.foreground}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
     height: "36px"
   button-brand:
-    backgroundColor: "#F59E0B"
-    textColor: "#171F31"
+    backgroundColor: "linear-gradient(90deg,#f7902f,#f5b04a)"
+    textColor: "{colors.primary-ink}"
     rounded: "{rounded.md}"
     padding: "8px 16px"
     height: "36px"
   input-field:
-    backgroundColor: "transparent"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
     borderColor: "{colors.border}"
     rounded: "{rounded.md}"
     height: "36px"
     padding: "4px 12px"
   card:
-    backgroundColor: "{colors.background}"
+    backgroundColor: "{colors.card}"
     textColor: "{colors.foreground}"
     borderColor: "{colors.border}"
     rounded: "{rounded.xl}"
-    padding: "24px"
+    padding: "16px"
   badge-default:
-    backgroundColor: "{colors.primary}"
-    textColor: "#FFFFFF"
-    rounded: "{rounded.md}"
-    padding: "2px 10px"
-  nav-active:
-    backgroundColor: "{colors.sidebar-accent}"
+    backgroundColor: "{colors.primary-soft}"
     textColor: "{colors.primary}"
     rounded: "{rounded.md}"
-    height: "32px"
+    padding: "2px 10px"
+  status-good:
+    backgroundColor: "{colors.good-soft}"
+    textColor: "{colors.good-text}"
+  status-bad:
+    backgroundColor: "{colors.bad-soft}"
+    textColor: "{colors.bad-text}"
+  nav-active:
+    backgroundColor: "{colors.primary-soft}"
+    textColor: "{colors.primary}"
+    rounded: "{rounded.md}"
+    height: "40px"
 ---
 
-# Design System: 原声洞察 — Commerce Copilot
+# Design System: 原声洞察 — 舱 Copilot Cockpit (方向C)
 
 ## Overview
 
-**Creative North Star: "The Commerce Copilot"**
+**Creative North Star: "The Cockpit"**
 
-原声洞察 is a customer-experience analysis platform for Bear Electric (小熊电器) — a warm commercial dashboard with an AI assistant riding alongside the product manager. The interface reads as a **copilot's control surface**: calm, structured, trustworthy data on the left; a warm orange AI companion always within reach on the right. Blue is the system's operating language; orange is the brand's heartbeat. They never compete — blue carries structure and action, orange carries emotion and brand memory.
+原声洞察 is a customer-experience analysis platform for Bear Electric (小熊电器). In this world the product is read as a **single flying cockpit**: one continuous dark canvas where the copilot (AI) is not a side panel but a **bottom helm bar threaded through the whole interface**, and the screen centers on a **signal monolith** — one big, breathing number that tells the PM what to fix first. Warm amber is no longer merely a brand heartbeat; it has **taken over the operating language**. Blue is demoted to a cold accent for secondary data. The canvas is a warm charcoal, not a generic dark-blue — a deliberate, authored warm-dark.
 
-The aesthetic is **warm and tactile but disciplined**. Surfaces stay flat and quiet at rest — a hairline border and a whisper of shadow only — and come alive through subtle tonal overlays on hover and press rather than elevation or glow. Typography is a Lark-native system sans, sized for dense scanning: crisp page titles, tabular numerals that line up in every KPI, and muted secondary text that lets the numbers lead. Brand warmth (the 小熊电器 orange) is rationed to brand moments — the logo mark, the AI entry, KPI highlights, and positive chart energy — so it stays an emotional signal rather than turning the whole product orange.
-
-The product is a Chinese-language dashboard: every label, description, and tooltip is simplified Chinese. The design must stay legible in CJK at small sizes and keep numerals tabular so 12,860 and 1,286 don't jitter.
+The product is a Chinese-language dashboard. Every label, description, tooltip is simplified Chinese. The design must stay legible in CJK at small sizes and keep numerals tabular so 12,860 and 1,286 don't jitter.
 
 **Key Characteristics:**
-- Blue system, orange brand — two colors that never blend into one identity
-- Flat at rest, tonal on interaction (3% / 8% dark overlays, never big shadows)
-- Card-grid dashboard with 12px radius cards, hairline borders, whisper shadows
-- Tabular numerals for every number; muted text for every non-number
-- AI assistant as a persistent right-hand sheet, not a floating gimmick
-- Full-width sidebar, icon-collapsible, with a soft blue active-state pill
+- Amber is the system. Blue is the accent. One controls, one informs — never competing.
+- Warm charcoal canvas — authored, not "uniform dark blue + neon glow."
+- A single central signal monolith (big tabular number + amber ring) is the signature.
+- The AI copilot lives in a bottom helm bar, always present, on every screen.
+- Icons collapse to a 56px dock; the header is a slim topmini; content is one continuous surface.
 
 ## Colors
 
-A **blue system with a warm amber brand accent**: Signal Blue carries all system action; the warm family (amber/orange) is rationed to brand and emotion. Neutrals are cool-tinted, letting both accents read crisply.
+An **amber-operated system on a warm charcoal canvas**. Amber carries all action; blue is a cold counterpoint for data; Hearth Teal / Ember Red carry the good/bad read.
 
-### Primary
-- **Signal Blue** (#2463EB): The only system color. Primary buttons, links, focus rings, active nav text, info/badge fills, chart line for the primary series. Derived `--primary-border` runs ~8% darker for a computed 1px button border.
+### Primary (the system)
+- **Warm Amber** (#F0A24A): THE operating color. Primary buttons, links, focus rings, active nav, chart primary series, the signal-ring fill. Its readable text tier is **Amber Ink** (#1A1512) — dark ink on amber, ≥4.5:1. Never put white text on amber (white on amber is ~2.1:1 — fail).
+- **Amber Soft** (#2A2117): the dark tinted fill (active nav, inspiration fills, badges).
+- **Amber Text** (#FFC57A): the bright amber tier for small text on the dark canvas / amber-soft fill.
 
-### Secondary (the warm brand accent)
-- **Warm Amber** (#F39C3C): The 小熊电器 brand voice. Sidebar logo mark (as an orange→amber gradient), AI assistant entry & welcome card, KPI icon chips, TOP-problem highlight, and the positive-energy chart palette. Used on ≤15% of any screen.
-- **Hearth Teal** (#2A9D8F): The "good" signal — 好评率, positive sentiment series, success states.
-- **Ember Red** (#E63946): The "bad" signal — 差评, 退货率, destructive states.
+### Secondary (cold accent)
+- **Cold Blue** (#7C9BE8): the second chart series, "cold" or secondary data, quiet counterpoint. Its soft fill is #1E2333, text #A9C0F0. Used sparingly — it is demoted, not equal.
 
-### Neutral
-- **Paper White** (#FFFFFF): Page background and card surface.
-- **Slate Ink** (#171F31): Foreground text. Always the full-contrast choice for primary text.
-- **Cloud Gray** (#F3F4F6): Muted/secondary surface — sidebar background, secondary buttons, hover accents, chart grid.
-- **Muted Slate** (#68707A): Secondary and placeholder text. Never used for primary content. Tuned to 4.5:1 contrast on both Paper White and Cloud Gray.
-- **Hairline** (#DFE2E7): All borders and dividers.
-- **Frost Pill** (#E0EAFF): Active sidebar nav background (`--sidebar-accent`), paired with Signal Blue text.
+### Semantic (dark-canvas bright tiers)
+- **Hearth Teal** (#37A083): "good" — 好评率, positive sentiment, success. Soft #152B24, text #8FD6BE.
+- **Ember Red** (#E06A54): "bad" — 差评, 退货率, destructive. Soft #2C1915, text #F0A08C.
+- **Muted** (#8A8172): neutral sentiment / muted series.
 
-### Contrast Text Tiers (accessibility adaptation)
-The world carries a small set of `-text` tiers used wherever a semantic color sits on a tinted soft surface — small text (≤13px) must clear 4.5:1 on its own fill:
-- **`--brand-text`** (#AD5510): Warm Amber's readable text tier on `--brand-soft` / bright amber. Also the KPI brand numeral tier.
-- **`--pos-text`** (#1A665A): Hearth Teal's readable text tier on `--pos-soft`.
-- **`--neg-text`** (#B81F2D): Ember Red's readable text tier on `--neg-soft`.
-The saturated DEFAULTs (#F39C3C / #2A9D8F / #E63946) stay the chart/badge fill and large-numeral voices; the `-text` tiers carry small text on tinted fills. The brand AI button uses Slate Ink text over its amber gradient (≥4.6:1 on both gradient stops) rather than white.
+### Neutral (the warm charcoal surface system)
+- **Warm Charcoal** (#16130F): page background (`bg`). The authored warm-dark base.
+- **Card** (#1F1B15): card / panel surface.
+- **Panel** (#262019): elevated surface, hover, secondary buttons.
+- **Hairline** (#312A20): all borders and dividers (1px). `border-soft` #3F3627 for hover-stronger.
+- **Warm White** (#F5EEE1): foreground text. Full-contrast primary text.
+- **Muted Foreground** (#B4A897): secondary text.
+- **Faint Foreground** (#7E7361): weak / placeholder text.
 
 ### Named Rules
-**The Blue Is The System Rule.** Signal Blue is the only system default — primary buttons, links, focus rings, active nav. Never tint it with brand warmth; the moment it drifts toward violet or purple, it breaks both systems at once.
+**The Amber Is The System Rule.** Amber is the only default. Primary buttons, links, focus rings, active nav, the primary chart series. Never let it drift toward gold-brown sludge; keep it a warm, saturated amber.
 
-**The Orange Is The Heartbeat Rule.** Warm amber is reserved for brand moments and emotional signals — logo, AI entry, KPI highlights, positive chart energy. Used on ≤15% of any screen. Its rarity is the point.
+**The Blue Is Demoted Rule.** Blue is a cold accent — second series, cold data, quiet counterpoint. It never outshines amber. The old "signal blue system" is gone.
+
+**The Ink-On-Amber Rule.** Any text on an amber fill uses **Amber Ink** (#1A1512), never white. White on amber fails contrast (~2.1:1). This applies to the brand AI button, every primary button, and every amber badge.
+
+**The Authored Dark Rule.** The canvas is a **warm charcoal**, not "uniform dark blue + neon glow" (the AI-slop tell). It gets intention from amber radial glows and blue counter-radials — not a flat dark-blue with generic neon.
 
 ## Typography
 
-**Display Font:** Lark system sans (`LarkHackSafariFont`, `LarkEmojiFont`, `LarkChineseQuote`, `-apple-system`, `BlinkMacSystemFont`, `PingFang SC`, `Microsoft Yahei`, …)
-**Body Font:** Same stack — a single-family system, sized and weighted for hierarchy, not decorative.
-
-**Character:** A clean, neutral Lark-native sans. No decorative faces — this is a data dashboard where scan speed beats expression. Hierarchy comes from size, weight, and color (muted vs. foreground), not from font switching.
+**Font:** Lark system sans (single family, no decorative faces — a data dashboard where scan speed beats expression).
 
 ### Hierarchy
-- **Display** (700, 24px, 1.2): KPI numerals only (总声量 12,860 条, 好评率 95.2%). Always `tabular-nums`.
-- **Headline** (600, 20px, 1.3): Page titles (数据概览, 主题挖掘). Letter-spacing `-0.01em`.
-- **Title** (600, 16px, 1.4): Card titles (声量趋势, 商品概览).
-- **Body** (400, 14px, 1.5): Card descriptions, list rows, table cells. Muted variant (`--muted-foreground`) for anything secondary.
-- **Label** (500, 12px, 1.4): Field labels, timestamps, micro-copy. Often muted. An 11px micro tier exists for header shop meta (官方店 / 产品部).
+- **Display** (700, 64px, 0.98, -0.03em): the signal monolith number only (e.g. 「466」). Always `tabular-nums`, always the hero.
+- **Headline** (600, 15px, 1.3): page titles.
+- **Title** (600, 12.5px, 1.4): card titles.
+- **Body** (400, 13px, 1.5): card text, list rows, table cells. Muted variant for secondary.
+- **Label** (500, 11px, 1.4): field labels, timestamps, micro-copy. Often faint.
 
 ### Named Rules
-**The Numerals Line Up Rule.** Every numeric readout uses `tabular-nums` — 12,860 and 1,286 must stack without jitter. Numbers are the product; alignment is respect.
-
-**The Muted Means Secondary Rule.** If it's not the point of the screen, it's `--muted-foreground`. Full `--foreground` contrast is rationed to primary content, so the eye finds the numbers first.
+**The Numerals Line Up Rule.** Every numeric readout uses `tabular-nums`. Numbers are the product; alignment is respect.
+**The Muted Means Secondary Rule.** If it's not the point, it's muted/faint foreground. Full warm-white contrast is rationed to primary content.
 
 ## Layout
 
-A **fixed sidebar + sticky header + scrollable content** app shell.
+A **cockpit shell**: icon dock (left) + topmini (top) + helm bar (bottom), with a continuous central surface.
 
-- **App shell:** left sidebar `16rem` wide (icon-collapsible to `3rem`, keyboard `⌘/Ctrl+B`), sticky header `56px` (`h-14`) with `backdrop-blur` + `bg-background/80`, and a flex-1 scrollable `<main>` hosting the routed page.
-- **Content rhythm:** every page uses `p-4 lg:p-6` outer padding and `space-y-6` (24px) vertical rhythm between blocks.
-- **Card grids:** KPI row `grid-cols-2 lg:grid-cols-4`, charts `lg:grid-cols-3` (a 2:1 span ratio), paired panels `lg:grid-cols-2`, footer stats `grid-cols-2 md:grid-cols-4`. Consistent `gap-4` (16px).
-- **Responsive:** 1-col → 2-col at `lg`. Sidebar collapses to a mobile drawer below `md`; header hamburger appears at `md:hidden`. Chart cards stack full-width on small screens.
-- **Sidebar nav:** one group, eight flat items, each `h-8`, icon `16px` + label; active item gets the Frost Pill background with Signal Blue text.
+- **App shell:** left **Icon Dock `64px`** (icon-only, amber active state + dock indicator), a **topmini `52px`** header (slim, amber blur), and a **bottom helm bar `52px`** (the AI navy bar, amber voice, present on every screen). The central `<main>` is one continuous flex surface.
+- **Signature screen (Overview):** centered **signal monolith** (260px amber ring + big tabular number) with a right column of mini KPI cards, and three **upward sheets** below (高频主题 / 情感分布 / 品类声量).
+- **Responsive:** below `md` the dock collapses to a hamburger + drawer; the helm bar's text truncates; sheets stack full-width.
 
 ## Elevation & Depth
 
-**Flat with tonal lift.** This system does not float on shadows. At rest, cards are flat Paper White with a 1px Hairline border and a whisper shadow (`0 2px 12px` black at **2%** opacity — barely perceptible). Depth is a *response to state*, not a resting property: hover overlays the surface with a 3% dark layer, press with 8% (`--elevate-1` / `--elevate-2`). The header is the one exception, earning its float with `backdrop-blur` over scrolling content.
+**Flat warmth with a whisper of light.** On a dark canvas, depth comes from **light** not shadow: surfaces use a hairline border + a faint 1px top light edge (`0 1px 0 rgba(255,255,255,.03)`) + a soft dark drop shadow. The signal monolith earns a **glow** (`glow`) — a soft amber halo — at brand moments.
 
 ### Named Rules
-**The Flat At Rest Rule.** Surfaces are flat at rest — 1px hairline + ≤2% shadow. Elevation appears only as a response to state (hover 3%, press 8%, focus ring). If a resting surface needs a 5%-plus shadow, something else is wrong.
+**The Flat At Rest Rule.** Resting surfaces are a hairline border + whisper shadow. Hover = a 5–9% white overlay (`bg-white/[0.05]`, `bg-white/[0.09]`), focus = an amber ring (`ring-[3px] ring-primary/20`). No big resting shadows.
 
 ## Shapes
 
-A **softly rounded, single-radius-family** language rooted at `--radius: 0.5rem`.
+Softly rounded, single-family. Radius scale runs **6 / 8 / 10 / 14**.
 
-- Base radius `8px`; scale runs `4 / 6 / 8 / 12px`.
-- **Cards** `rounded-xl` (12px). **Buttons / badges / inputs / nav items** `rounded-md` (6px). **KPI icon chips** `rounded-lg` (8px). **Brand marks** `rounded-md`. **Avatars** full-round.
-- Borders are 1px Hairline everywhere except brand: buttons compute a border ~8% darker than their fill (`--primary-border`, etc.) so the edge reads on any surface.
-- Form language is straightforward — no pill-shaped controls, no skewed/clipped silhouettes. Warmth comes from color and overlay, not geometry.
+- **Cards** `rounded-xl` (14px). **Buttons / badges / inputs / nav** `rounded-md` (8px). **Signal ring** is a circle. **Brand marks** `rounded-xl` (14px).
+- Borders are 1px Hairline everywhere. Brand marks use the amber gradient with a glow.
 
 ## Components
 
-Components are shadcn/ui primitives restyled to the tokens above. Character: **warm and tactile** — rounded, cleanly bordered, with responsive dark overlays that make every clickable thing feel pressable.
+Components are remapped to the tokens above. Character: warm, tactile, dark — rounded, cleanly hairline-bordered, amber for action.
 
 ### Buttons
-- **Shape:** rounded-md (6px), min-height 36px (`min-h-9`), text-sm (14px) medium.
-- **Primary:** Signal Blue fill, white text, 1px computed border (~8% darker). Standard action.
-- **Secondary:** Cloud Gray fill, Slate Ink text, 1px computed border. Paired with primary on multi-action rows.
-- **Ghost / Outline:** transparent fill; outline carries a 10%-black hairline. Ghost has a transparent border so toggling on a border never shifts layout.
-- **Brand (AI primary):** `bg-gradient-to-r` orange-400 → amber-500, **Slate Ink text** (contrast ≥4.6:1 on both stops; white fails on amber), borderless, tiny shadow. Reserved for the AI assistant's primary call-to-action.
-- **Hover / Focus:** hover = 3% dark overlay; press = 8%; focus-visible = 1px `ring-ring` ring. All via the shared `hover-elevate` / `active-elevate-2` system.
+- **Primary:** Amber fill, **Amber Ink** text, rounded-md, height 36px. Standard action.
+- **Secondary:** Panel fill, Warm White text, hairline border. Paired with primary on multi-action rows.
+- **Brand (AI helm / AI entry):** Amber gradient (`#f7902f → #f5b04a`), **Amber Ink** text, rounded-md, `glow`. The copilot's primary CTA.
+- **Ghost:** transparent, hairline; hover = 5% white overlay.
+- **Hover / Focus:** hover = white overlay; press = stronger overlay; focus = amber ring.
 
 ### Badges
-- **Style:** rounded-md (6px), text-xs (12px) semibold, `whitespace-nowrap`.
-- **Variants:** default (Signal Blue fill), secondary (Cloud Gray fill), destructive (Ember Red fill), outline (10%-black hairline). Status badges like 数据实时同步 combine an outline badge with a pulsing emerald dot.
+- **Style:** rounded-md, text-11px, `whitespace-nowrap`.
+- **Tones:** blue→amber soft / amber primary, red→bad soft, green→good soft, gray→panel.
 
 ### Cards / Containers
-- **Corner Style:** rounded-xl (12px).
-- **Background:** Paper White.
-- **Shadow Strategy:** hairline border + 2% whisper shadow (see Elevation).
-- **Internal Padding:** `p-6` (24px) header/content; compact KPI cards use `p-4` (16px).
+- **Corner:** rounded-xl (14px). **Surface:** Card (#1F1B15). **Shadow:** hairline + 1px top light + soft dark drop.
+- Compact KPI cards use 16px padding; section cards 16–20px.
 
 ### Inputs / Fields
-- **Style:** transparent fill, 1px Hairline stroke, rounded-md (6px), height 36px (`h-9`), text-sm.
-- **Focus:** border shifts to Signal Blue + a 3px `ring-ring/20` halo; hover pre-views the same blue border.
-- **Error / Disabled:** destructive border/ring on `aria-invalid`; disabled at 50% opacity.
+- **Style:** **Card background** (never white — dark canvas), hairline stroke, rounded-md, height 36px, text 13px.
+- **Focus:** border → Amber + `ring-[3px] ring-primary/20`; hover pre-views amber border.
+- **Error / Disabled:** destructive border on `aria-invalid`; disabled 50% opacity.
 
-### Navigation
-- **Style:** flat sidebar, icon `16px` + label, `h-8` items, rounded-md (6px). Active item: Frost Pill background, Signal Blue text, medium weight. Hover: Cloud Gray (`sidebar-accent` is the same warm-neutral family on hover). Collapses to icon rail with tooltips.
+### Navigation (Icon Dock)
+- **Style:** left `64px` dock, icon-only `40px` hit areas. Active item: **Amber Soft** fill + Amber text + a `<2.5px` Indicator bar on the left edge. Inactive: faint, hover→card. Tooltip on hover.
 
-### AI Assistant Panel (signature)
-A persistent right-hand sheet (Flyover panel) that is the platform's signature: quick-question chips (本周数据概览 / TOP3改进机会 / 退货率分析 / 生成周报), a markdown-rendered chat stream, and the orange-→-amber brand button as its entry. It lives in the app shell, not per-page — always reachable, warm against the blue system.
+### AI Helm Bar (signature)
+A persistent **bottom bar** that is the platform's signature: an amber AI core (logo + "AI 副驾"), a live **judgement voice line** (e.g. "本周判读：玻璃壶破裂集中在单一单品…"), a free-text input, and a view-segment. It lives in the app shell, on every screen — the copilot driving. Its chat expands upward as a sheet.
+
+### Signal Monolith (signature)
+The centerpiece: a **260px amber ring** (arc length ∝ the hero metric's share) around a large tabular number (e.g. 466) with a small caption + delta. A soft amber radial glow sits behind it. This is the "what to fix first" read.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use Signal Blue (#2463EB) for primary buttons, links, focus rings, and active nav.
-- **Do** keep cards flat at rest — 1px Hairline border, ≤2% shadow — and respond to hover with a subtle dark overlay.
+- **Do** use Warm Amber (#F0A24A) for primary buttons, links, focus rings, active nav, and the primary chart series.
+- **Do** put **Amber Ink** (#1A1512) text on any amber fill — never white.
+- **Do** use the warm charcoal canvas (#16130F) and keep depth via hairline borders + whisper light, not big shadows.
 - **Do** use `tabular-nums` on every numeric readout.
-- **Do** ration warm orange to brand moments (logo, AI entry, KPI highlights) and positive chart energy.
-- **Do** render secondary text in Muted Slate, not full contrast.
-- **Do** use the `-text` tiers (#AD5510 / #1A665A / #B81F2D) for small text sitting on tinted soft fills; keep saturated DEFAULTs for fills and large numerals.
+- **Do** reserve Cold Blue for the secondary chart series and cold data — it is demoted, not a peer of amber.
+- **Do** give every form control a dark `Card`/`Panel` background — a white input on the dark canvas is a bug.
+- **Do** use the semantic bright tiers (#8FD6BE / #F0A08C) for small text on tinted dark fills; keep saturated DEFAULTs for fills and large numerals.
 - **Do** keep all copy in simplified Chinese and the text in the Lark system sans stack.
 
 ### Don't:
-- **Don't** use purple/violet gradients or violet accents (the AI-tell palette) — use the warm family instead.
+- **Don't** put white text on amber (fails ~2.1:1) — use Amber Ink.
+- **Don't** leave a form control with no dark background (renders as a white box on the warm charcoal).
+- **Don't** fall back to "uniform deep-blue + neon glow" — this world is warm, authored charcoal.
+- **Don't** let blue compete with amber; blue is a quiet accent.
 - **Don't** use bounce/elastic easing; decelerate smoothly.
-- **Don't** push resting shadows above ~2% opacity.
-- **Don't** set page or card titles above the dashboard scale (Display 24px / Headline 20px / Title 16px).
-- **Don't** blend blue and orange into a single gradient — they are two distinct voices.
+- **Don't** push resting shadows up — use the whisper-light + hairline recipe.

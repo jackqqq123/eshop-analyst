@@ -167,7 +167,7 @@ export default function StoreAdmin() {
               <input
                 value={newStore.store_id}
                 onChange={(e) => setNewStore({ ...newStore, store_id: e.target.value })}
-                className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] focus:outline-none focus:border-primary"
+                className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
               />
             </div>
             <div className="flex-1">
@@ -175,7 +175,7 @@ export default function StoreAdmin() {
               <input
                 value={newStore.store_name}
                 onChange={(e) => setNewStore({ ...newStore, store_name: e.target.value })}
-                className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] focus:outline-none focus:border-primary"
+                className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -183,7 +183,7 @@ export default function StoreAdmin() {
               <select
                 value={newStore.platform}
                 onChange={(e) => setNewStore({ ...newStore, platform: e.target.value })}
-                className="border border-border rounded px-2 py-1.5 text-[12px] focus:outline-none focus:border-primary"
+                className="bg-card border border-border rounded px-2 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
               >
                 <option value="tmall">天猫</option>
                 <option value="jd">京东</option>
@@ -193,7 +193,7 @@ export default function StoreAdmin() {
             </div>
             <button
               onClick={handleCreate}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-white text-[12px] hover:bg-primary-hover"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover"
             >
               <Plus size={14} /> 创建
             </button>
@@ -406,7 +406,7 @@ function storeProductDonut(rows: { product_id: string; product_title: string; co
         center: ["50%", "46%"],
         avoidLabelOverlap: true,
         minAngle: 3,
-        itemStyle: { borderColor: "#fff", borderWidth: 2 },
+        itemStyle: { borderColor: "rgba(22,19,15,0.9)", borderWidth: 2 },
         label: { show: false },
         emphasis: { label: { show: true, fontSize: 12, color: COLORS.text, formatter: "{b}" } },
         data: items.map((it, i) => ({

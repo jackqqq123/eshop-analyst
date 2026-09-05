@@ -13,7 +13,7 @@ import { AsyncState } from "../components/ui/AsyncState";
 import Topbar from "../components/layout/Topbar";
 
 const inputCls =
-  "w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary";
+  "w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary";
 
 export default function Integrations() {
   const [cfg, setCfg] = useState<OaConfig | null>(null);
@@ -129,7 +129,7 @@ export default function Integrations() {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover disabled:opacity-60"
               >
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                 保存配置
@@ -161,7 +161,7 @@ export default function Integrations() {
             <button
               onClick={handleTest}
               disabled={testRunning}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover disabled:opacity-60"
             >
               {testRunning ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
               测试回调

@@ -24,7 +24,7 @@ const METRICS = [
   { key: "mid_review_rate", label: "中评率", color: COLORS.amber },
   { key: "bad_review_rate", label: "差评率", color: COLORS.neg },
   { key: "return_rate", label: "退货率", color: COLORS.primary },
-  { key: "complaint_rate", label: "投诉声量占比", color: "#5A6270" },
+  { key: "complaint_rate", label: "投诉声量占比", color: "#8A8172" },
 ];
 
 const WINDOWS = [
@@ -323,7 +323,7 @@ function VerifyForm({
       <button
         onClick={submit}
         disabled={saving}
-        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-60"
+        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover disabled:opacity-60"
       >
         {saving && <Loader2 size={13} className="animate-spin" />}
         生成基线并启动观察

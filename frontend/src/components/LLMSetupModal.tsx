@@ -82,7 +82,7 @@ export default function LLMSetupModal({ settings, onDone }: LLMSetupModalProps) 
             <input
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+              className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
             />
           </div>
           <div>
@@ -90,7 +90,7 @@ export default function LLMSetupModal({ settings, onDone }: LLMSetupModalProps) 
             <input
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+              className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
             />
           </div>
           <div>
@@ -100,7 +100,7 @@ export default function LLMSetupModal({ settings, onDone }: LLMSetupModalProps) 
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={settings.api_key_masked || "粘贴 LLM API Key"}
-              className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+              className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
             />
             <div className="text-[11px] text-ink-3 mt-1">已保存：{settings.api_key_masked || "-"}</div>
           </div>
@@ -109,7 +109,7 @@ export default function LLMSetupModal({ settings, onDone }: LLMSetupModalProps) 
             <input
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+              className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
             />
           </div>
 
@@ -119,7 +119,7 @@ export default function LLMSetupModal({ settings, onDone }: LLMSetupModalProps) 
             <button
               onClick={handleSave}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover disabled:opacity-60"
             >
               {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
               保存并配置

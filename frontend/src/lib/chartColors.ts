@@ -1,29 +1,29 @@
-/** 图表配色与数据归一化工具（原声洞察 · Commerce Copilot 品牌色） */
+/** 图表配色与数据归一化工具（原声洞察 · 方向C 暖琥珀系统） */
 
 export const COLORS = {
-  primary: "#2463EB", // 信号蓝 —— 主序列 / 系统
-  pos: "#2A9D8F", // Hearth Teal —— 正向
-  neg: "#E63946", // Ember Red —— 负向
-  neutral: "#8F959E", // Muted Slate —— 中性
-  amber: "#F39C3C", // 暖琥珀 —— 品牌/正向能量
-  text: "#171F31", // Slate Ink
-  text2: "#5A6270", // 次级前景
-  text3: "#68707A", // 弱文字（图表轴标签，4.5:1 于白）
-  grid: "#EEF1F4", // 网格线（发丝同族）
+  primary: "#F0A24A", // 暖琥珀 —— 主序列 / 系统
+  pos: "#37A083", // Hearth Teal —— 正向
+  neg: "#E06A54", // Ember Red —— 负向
+  neutral: "#8A8172", // Muted —— 中性
+  amber: "#F0A24A", // 暖琥珀 —— 品牌/正向能量
+  blue: "#7C9BE8", // 冷蓝点缀 —— 第二序列/冷数据
+  text: "#F5EEE1", // 暖白
+  text2: "#B4A897", // 次级前景
+  text3: "#7E7361", // 弱文字（图表轴标签）
+  grid: "#2A241C", // 网格线（发丝同族 · 暗）
 } as const;
 
 /**
- * 分类色序：信号蓝起步，暖琥珀为第二，Hearth/Ember 作 3/4 档，
- * 之后以冷灰蓝延续，避免紫色系与彩虹化。
+ * 分类色序：暖琥珀起步，冷蓝与青绿作 2/3 档，之后砖红与暖灰延续。
  * （超过 7 类折叠为「其他」）
  */
 export const CATEGORY = [
-  "#2463EB",
-  "#F39C3C",
-  "#2A9D8F",
-  "#E63946",
-  "#1D56D0",
-  "#5A6270",
+  "#F0A24A",
+  "#7C9BE8",
+  "#37A083",
+  "#E06A54",
+  "#C87A28",
+  "#8A8172",
   "#E19037",
 ];
 
@@ -55,12 +55,12 @@ export function dayLabel(d: string): string {
 /** 0-5 分值 → 连续颜色（红→琥珀→青绿，可解决性越高越绿） */
 export function solvColor(v: number): string {
   const t = Math.max(0, Math.min(1, (v - 1) / 4));
-  // 分段线性插值：#E63946 → #F39C3C → #2A9D8F
+  // 分段线性插值：#E06A54 → #F0A24A → #37A083
   const lerp = (a: number[], b: number[], k: number) =>
     a.map((x, i) => Math.round(x + (b[i] - x) * k));
-  const red = [0xe6, 0x39, 0x46];
-  const amber = [0xf3, 0x9c, 0x3c];
-  const teal = [0x2a, 0x9d, 0x8f];
+  const red = [0xe0, 0x6a, 0x54];
+  const amber = [0xf0, 0xa2, 0x4a];
+  const teal = [0x37, 0xa0, 0x83];
   const c = t < 0.5 ? lerp(red, amber, t * 2) : lerp(amber, teal, (t - 0.5) * 2);
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }

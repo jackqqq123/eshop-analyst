@@ -18,9 +18,9 @@ export interface DataFlowNode {
 }
 
 const NODE_COLOR: Record<string, string> = {
-  done: "#2A9D8F", // Hearth Teal
-  running: "#2463EB", // Signal Blue
-  idle: "#8F959E", // Muted Slate
+  done: "#37A083", // Hearth Teal
+  running: "#F0A24A", // 暖琥珀
+  idle: "#8A8172", // Muted
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -90,11 +90,11 @@ export default function DataFlow({ nodes, onRefresh }: { nodes: DataFlowNode[]; 
                 <rect x={x} y={10} width={W} height={H} rx={8} fill={fill} opacity={0.12} stroke={fill} strokeWidth={1.5} />
                 <text x={x + W / 2} y={34} textAnchor="middle" fontSize={11} fontWeight={600} fill={fill}>{n.name}</text>
                 <text x={x + W / 2} y={50} textAnchor="middle" fontSize={12} fontWeight={700} fill={fill}>{n.count}</text>
-                <text x={x + W / 2} y={64} textAnchor="middle" fontSize={9} fill="#5A6270">
+                <text x={x + W / 2} y={64} textAnchor="middle" fontSize={9} fill="#B4A897">
                   {STATUS_LABEL[n.status] || n.status}
                 </text>
                 {i < nodes.length - 1 && (
-                  <path d={`M ${x + W + 4} ${midY} L ${x + W + GAP - 4} ${midY}`} stroke="#DFE2E7" strokeWidth={1.5} fill="none" />
+                  <path d={`M ${x + W + 4} ${midY} L ${x + W + GAP - 4} ${midY}`} stroke="#312A20" strokeWidth={1.5} fill="none" />
                 )}
               </g>
             );

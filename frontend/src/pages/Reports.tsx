@@ -173,7 +173,7 @@ export default function Reports() {
             <button
               onClick={handleGenerate}
               disabled={generating}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover disabled:opacity-60"
             >
               {generating ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
               生成报告

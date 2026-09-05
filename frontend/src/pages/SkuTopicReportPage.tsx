@@ -174,7 +174,7 @@ function ReportBody({ data }: { data: SkuTopicReport }) {
       bottom: 0,
       itemWidth: 12,
       textStyle: { color: COLORS.text2, fontSize: 10 },
-      inRange: { color: ["#F3F4F6", "#FDE6C8", "#F39C3C", "#E63946"] },
+      inRange: { color: ["#2A241C", "#4a3a1f", "#F0A24A", "#E06A54"] },
     },
     series: [
       {
@@ -186,7 +186,7 @@ function ReportBody({ data }: { data: SkuTopicReport }) {
           color: COLORS.text,
           formatter: (p: any) => (cells[p.dataIndex]?.voice ? String(cells[p.dataIndex].voice) : ""),
         },
-        itemStyle: { borderColor: "#fff", borderWidth: 1 },
+        itemStyle: { borderColor: "rgba(22,19,15,0.9)", borderWidth: 1 },
       },
     ],
   };

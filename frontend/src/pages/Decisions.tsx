@@ -214,7 +214,7 @@ export default function Decisions() {
                               <button
                                 onClick={() => handlePush(a)}
                                 disabled={pushing}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-white text-[11px] hover:bg-primary-hover disabled:opacity-60"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-primary-ink text-[11px] hover:bg-primary-hover disabled:opacity-60"
                                 title="推送到 OA（未配置 OA 返回 mock 回执）"
                               >
                               {pushing ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}

@@ -2,10 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ============ 原声洞察 · Commerce Copilot ============
- * 信号蓝系统 + 暖琥珀品牌；发丝边框；轻投影；tabular 数字。
- * DESIGN.md 规范见仓库根 DESIGN.md。
- * ==================================================== */
+/* ============ 原声洞察 · 方向C "舱 Copilot Cockpit" ============
+ * 暖琥珀接管系统 + 暖炭底；发丝 line；tabular 数字。
+ * 同一套组件/类名保持不变，靠 remap 到 C 的暗色世界。
+ * ============================================================ */
 
 @layer base {
   html {
@@ -28,14 +28,14 @@
   }
 
   ::selection {
-    background: #e0eaff;
+    background: rgba(240, 162, 74, 0.28);
   }
 }
 
 @layer components {
   /* ---- 条形轨道 / 填充（保留既有 bar-track/bar-fill 契约） ---- */
   .bar-track {
-    @apply h-[14px] rounded overflow-hidden bg-bg border border-border/60;
+    @apply h-[14px] rounded overflow-hidden bg-white/[0.06] border border-border/60;
   }
   .bar-fill {
     @apply h-full rounded-sm;
@@ -49,9 +49,9 @@
     @apply bg-card border border-border rounded-xl shadow-lift;
   }
 
-  /* ---- 主按钮：信号蓝 ---- */
+  /* ---- 主按钮：暖琥珀 ---- */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-primary text-white text-sm font-medium whitespace-nowrap transition-colors select-none;
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-ink text-sm font-semibold whitespace-nowrap transition-colors select-none;
   }
   .btn-primary:hover {
     @apply bg-primary-hover;
@@ -66,15 +66,15 @@
     @apply opacity-50 cursor-not-allowed;
   }
 
-  /* ---- 次级按钮：云灰 ---- */
+  /* ---- 次级按钮：暗面板 ---- */
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-bg text-ink text-sm font-medium whitespace-nowrap border border-border transition-colors select-none;
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-panel text-ink text-sm font-medium whitespace-nowrap border border-border transition-colors select-none;
   }
   .btn-secondary:hover {
-    @apply bg-[#E9EBEE] border-border;
+    @apply bg-card border-border-soft;
   }
   .btn-secondary:active {
-    @apply bg-[#DEE1E6];
+    @apply bg-border;
   }
   .btn-secondary:focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
@@ -83,19 +83,19 @@
     @apply opacity-50 cursor-not-allowed;
   }
 
-  /* ---- 品牌按钮：AI 主入口（橙→琥珀渐变，ink 文字保证对比） ---- */
+  /* ---- 品牌按钮：AI 主入口（暖琥珀渐变，暗字保证对比） ---- */
   .btn-brand {
-    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md text-ink text-sm font-semibold whitespace-nowrap shadow-lift-sm transition-colors select-none;
-    background: linear-gradient(90deg, #f97316, #f59e0b);
+    @apply inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md text-primary-ink text-sm font-semibold whitespace-nowrap shadow-glow transition-colors select-none;
+    background: linear-gradient(90deg, #f7902f, #f5b04a);
   }
   .btn-brand:hover {
-    background: linear-gradient(90deg, #ea580c, #d97706);
+    background: linear-gradient(90deg, #ea7c1e, #f0a24a);
   }
   .btn-brand:active {
     @apply opacity-90;
   }
   .btn-brand:focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand;
+    @apply outline-2 outline-offset-2 outline-primary;
   }
   .btn-brand:disabled {
     @apply opacity-50 cursor-not-allowed;
@@ -106,10 +106,10 @@
     @apply inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md text-ink-2 text-sm font-medium whitespace-nowrap transition-colors select-none border border-transparent;
   }
   .btn-ghost:hover {
-    @apply bg-black/[0.03] text-ink;
+    @apply bg-white/[0.05] text-ink;
   }
   .btn-ghost:active {
-    @apply bg-black/[0.08];
+    @apply bg-white/[0.09];
   }
   .btn-ghost:focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
@@ -118,7 +118,7 @@
     @apply opacity-50 cursor-not-allowed;
   }
 
-  /* ---- 输入框：透明底 + 发丝描边，聚焦转信号蓝 ---- */
+  /* ---- 输入框：暗底透明 + 发丝描边，聚焦转琥珀 ---- */
   .input {
     @apply h-9 w-full min-w-0 rounded-md border border-border bg-transparent px-3 text-sm text-ink placeholder:text-ink-3 transition-colors outline-none;
   }

@@ -228,7 +228,7 @@ export default function Opportunities() {
                         <button
                           onClick={() => handleTrack(o)}
                           disabled={trackingId === o.id}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-primary text-primary text-[11px] hover:bg-primary hover:text-white disabled:opacity-50"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-primary text-primary text-[11px] hover:bg-primary hover:text-primary-ink disabled:opacity-50"
                           title="添加到改进跟踪列表"
                         >
                           {trackingId === o.id ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
@@ -269,7 +269,7 @@ function matrixOption(rows: Opportunity[]): echarts.EChartsOption {
     name: o.topic_name || `#${o.topic_id}`,
     product: o.product_name || o.product_id,
     value: [o.impact_score, o.severity_score, o.frequency_score || 0, o.solvability_score, o.voice_count || 0],
-    itemStyle: { color: solvColor(o.solvability_score), opacity: 0.85, borderColor: "#fff", borderWidth: 1 },  }));
+    itemStyle: { color: solvColor(o.solvability_score), opacity: 0.85, borderColor: "rgba(22,19,15,0.9)", borderWidth: 1 },  }));
   return {
     tooltip: {
       formatter: (p: any) => {
@@ -311,7 +311,7 @@ function matrixOption(rows: Opportunity[]): echarts.EChartsOption {
       itemHeight: 110,
       text: ["可解决性高", "低"],
       textStyle: { color: COLORS.text2, fontSize: 10 },
-      inRange: { color: ["#E63946", "#F39C3C", "#2A9D8F"] },
+      inRange: { color: ["#E06A54", "#F0A24A", "#37A083"] },
     },
     series: [
       {

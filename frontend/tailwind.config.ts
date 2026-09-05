@@ -2,53 +2,60 @@ import { defineConfig } from "tailwindcss";
 import type { Config } from "tailwindcss";
 
 /**
- * 原声洞察 — Commerce Copilot
- * 信号蓝为系统唯一操作色；暖琥珀是品牌心跳，限量用于品牌时刻与正向能量。
- * 详见 DESIGN.md（Colors / Elevation / Shapes）。
+ * 原声洞察 — 方向C「舱 Copilot Cockpit」
+ * 暖琥珀接管系统（加 oper 主色），蓝降级为冷色点缀；暖炭底（有作者意图的暖暗，非「均匀深蓝+霓虹」）。
+ * 语义保留 Hearth Teal 好 / Ember Red 坏；tabular 数字；发丝 line。
+ * 同一套 token 名保持不变，靠 remap 值让全部页面自动继承 C 世界。
  */
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        // 系统蓝（唯一系统操作色）
+        // 暖琥珀 = 系统操作主色（原 signal blue 的角色被琥珀接管）
         primary: {
-          DEFAULT: "#2463EB",
-          hover: "#1D56D0",
-          active: "#1848AE",
-          soft: "#E0EAFF", // Frost Pill —— 侧栏激活态 / 蓝调浅底
-        },
-        // 品牌暖琥珀（限量）
-        brand: {
-          DEFAULT: "#F39C3C",
+          DEFAULT: "#F0A24A", // 琥珀系统 · 主按钮/链接/焦点/激活导航/主序列
           hover: "#E19037",
           active: "#C87A28",
-          soft: "#FFF1D6",
-          text: "#AD5510", // 品牌色上的深琥珀文字（4.6:1 于 amber-soft）
+          soft: "#2A2117", // 琥珀浅底（暗）—— 激活态 / 灵感填充
+          ink: "#1A1512", // 琥珀上的深字（对比 ≥4.5:1）
         },
-        // 中性：Paper White 表面 / Cloud Gray 次级面 / Muted Slate 弱文字 / Hairline 发丝
-        bg: "#F3F4F6", // Cloud Gray —— 页面底 / 次级面
-        card: "#FFFFFF", // Paper White
-        border: "#DFE2E7", // Hairline
-        ink: "#171F31", // Slate Ink —— 前景文字
-        "ink-2": "#5A6270", // 次级前景
-        "ink-3": "#68707A", // Muted Slate —— 弱/占位文字（4.5:1 于白/云灰）
-        // 语义：Hearth Teal 好 / Ember Red 坏（深档保证在浅底上的对比）
-        neg: { DEFAULT: "#E63946", soft: "#FBE4E7", text: "#B81F2D" },
-        pos: { DEFAULT: "#2A9D8F", soft: "#E2F2EF", text: "#1A665A" },
-        warn: "#F59E0B",
+        // 品牌暖琥珀（限量，品牌时刻）
+        brand: {
+          DEFAULT: "#F0A24A",
+          hover: "#E19037",
+          active: "#C87A28",
+          soft: "#2A2117",
+          text: "#FFC57A", // 琥珀上的亮字（暗底）
+        },
+        // 冷蓝降级点缀（C 里蓝不再是系统色，是冷色数据/图表第二序列）
+        blue: { DEFAULT: "#7C9BE8", soft: "#1E2333", text: "#A9C0F0" },
+        // 中性：暖炭底表面系统
+        bg: "#16130F", // 页面底（暖炭）
+        card: "#1F1B15", // 卡面（暖面板）
+        panel: "#262019", // 高亮面板 / 悬停
+        border: "#312A20", // 发丝 line
+        "border-soft": "#3F3627",
+        ink: "#F5EEE1", // 前景文字（暖白）
+        "ink-2": "#B4A897", // 次级前景
+        "ink-3": "#7E7361", // 弱/占位文字
+        // 语义（暗底亮档）
+        neg: { DEFAULT: "#E06A54", soft: "#2C1915", text: "#F0A08C" },
+        pos: { DEFAULT: "#37A083", soft: "#152B24", text: "#8FD6BE" },
+        warn: "#F0A24A",
       },
       borderRadius: {
-        DEFAULT: "6px",
-        sm: "4px",
-        md: "6px",
-        lg: "8px",
-        xl: "12px",
+        DEFAULT: "8px",
+        sm: "6px",
+        md: "8px",
+        lg: "10px",
+        xl: "14px",
       },
       boxShadow: {
-        // 平放规则：静止卡面仅发丝边框 + ≤2% 轻投影
-        lift: "0 2px 12px rgba(23, 31, 49, 0.04), 0 1px 2px -1px rgba(23, 31, 49, 0.04)",
-        "lift-sm": "0 1px 2px rgba(23, 31, 49, 0.04)",
+        // 暗底用发丝 + 极轻光晕；不与浅色 lift 冲突
+        lift: "0 1px 0 rgba(255,255,255,.03), 0 8px 24px -12px rgba(0,0,0,.5)",
+        "lift-sm": "0 1px 0 rgba(255,255,255,.03), 0 2px 10px -4px rgba(0,0,0,.4)",
+        glow: "0 0 0 3px rgba(240,162,74,.14), 0 4px 20px -6px rgba(240,162,74,.22)",
       },
       fontFamily: {
         sans: [

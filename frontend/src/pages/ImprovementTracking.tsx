@@ -114,7 +114,7 @@ export default function ImprovementTracking({ defaultView = "flow" }: { defaultV
           <button
             onClick={() => setView("flow")}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] ${
-              view === "flow" ? "bg-primary text-white" : "text-ink-2 hover:text-primary"
+              view === "flow" ? "bg-primary text-primary-ink" : "text-ink-2 hover:text-primary"
             }`}
           >
             <ClipboardList size={13} /> 流程视图
@@ -122,7 +122,7 @@ export default function ImprovementTracking({ defaultView = "flow" }: { defaultV
           <button
             onClick={() => setView("list")}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-[12px] ${
-              view === "list" ? "bg-primary text-white" : "text-ink-2 hover:text-primary"
+              view === "list" ? "bg-primary text-primary-ink" : "text-ink-2 hover:text-primary"
             }`}
           >
             <FileText size={13} /> 列表视图
@@ -251,7 +251,7 @@ function ListView({
             <option key={p.product_id} value={p.product_id}>{p.product_title || p.product_id}</option>
           ))}
         </select>
-        <button onClick={applySearch} className="px-2.5 py-1.5 rounded bg-primary text-white text-[12px] hover:bg-primary-hover">
+        <button onClick={applySearch} className="px-2.5 py-1.5 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover">
           搜索
         </button>
         <button onClick={resetFilters} className="px-2.5 py-1.5 rounded border border-border text-[12px] text-ink-2 hover:border-primary">
@@ -313,7 +313,7 @@ function ListView({
                       </button>
                       <button
                         onClick={() => handleConfirm(s)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-white text-[11px] hover:bg-primary-hover"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-primary-ink text-[11px] hover:bg-primary-hover"
                         title="推进到下一状态"
                       >
                         <Play size={12} /> 流转
@@ -324,7 +324,7 @@ function ListView({
                         className={`inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] ${
                           s.oa_ticket_no
                             ? "bg-bg text-ink-3 border border-border cursor-not-allowed"
-                            : "bg-primary text-white hover:bg-primary-hover"
+                            : "bg-primary text-primary-ink hover:bg-primary-hover"
                         } disabled:opacity-60`}
                         title={s.oa_ticket_no ? `已推送（工单号 ${s.oa_ticket_no}）` : "推送到 OA"}
                       >
@@ -500,7 +500,7 @@ export function SuggestionModal({
                   disabled={saving}
                   className={`px-2 py-1 rounded text-[11px] border ${
                     i === flowIdx
-                      ? "bg-primary text-white border-primary"
+                      ? "bg-primary text-primary-ink border-primary"
                       : i < flowIdx
                       ? "bg-pos-soft text-pos-text border-pos-soft"
                       : "bg-card border-border text-ink-3 hover:border-primary"
@@ -512,7 +512,7 @@ export function SuggestionModal({
               <button
                 onClick={handleAdvance}
                 disabled={saving || flowIdx >= SUG_FLOW.length - 1}
-                className="ml-2 inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-white text-[11px] hover:bg-primary-hover disabled:opacity-50"
+                className="ml-2 inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-primary-ink text-[11px] hover:bg-primary-hover disabled:opacity-50"
               >
                 <Play size={11} /> 推进
               </button>
@@ -574,7 +574,7 @@ export function SuggestionModal({
                   <button
                     onClick={handlePushOa}
                     disabled={oaPushing}
-                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-white text-[11px] hover:bg-primary-hover disabled:opacity-60"
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-primary-ink text-[11px] hover:bg-primary-hover disabled:opacity-60"
                   >
                     {oaPushing ? <Loader2 size={11} className="animate-spin" /> : <Send size={11} />}
                     推送到 OA
@@ -592,7 +592,7 @@ export function SuggestionModal({
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary"
+                className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary"
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
@@ -601,7 +601,7 @@ export function SuggestionModal({
                   value={problemDesc}
                   onChange={(e) => setProblemDesc(e.target.value)}
                   rows={3}
-                  className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary resize-none"
+                  className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary resize-none"
                 />
               </Field>
               <Field label="根因假设（AI）">
@@ -609,7 +609,7 @@ export function SuggestionModal({
                   value={rootCause}
                   onChange={(e) => setRootCause(e.target.value)}
                   rows={3}
-                  className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary resize-none"
+                  className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary resize-none"
                 />
               </Field>
             </div>
@@ -618,7 +618,7 @@ export function SuggestionModal({
                 value={measures}
                 onChange={(e) => setMeasures(e.target.value)}
                 rows={4}
-                className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary resize-none"
+                className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary resize-none"
               />
             </Field>
             <div className="grid grid-cols-2 gap-3">
@@ -627,7 +627,7 @@ export function SuggestionModal({
                   value={benefit}
                   onChange={(e) => setBenefit(e.target.value)}
                   rows={2}
-                  className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary resize-none"
+                  className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary resize-none"
                 />
               </Field>
               <Field label="涉及部门（每行一个）" ai>
@@ -635,7 +635,7 @@ export function SuggestionModal({
                   value={depts}
                   onChange={(e) => setDepts(e.target.value)}
                   rows={2}
-                  className="w-full border border-border rounded px-2.5 py-1.5 text-[12px] text-ink focus:outline-none focus:border-primary resize-none"
+                  className="w-full bg-card border border-border rounded px-2.5 py-1.5 text-[12px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-primary resize-none"
                 />
               </Field>
             </div>
@@ -671,7 +671,7 @@ export function SuggestionModal({
           <button
             onClick={() => handleSave(true)}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover disabled:opacity-60"
           >
             {saving && <Loader2 size={13} className="animate-spin" />}
             保存并应用状态

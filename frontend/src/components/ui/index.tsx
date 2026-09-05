@@ -27,14 +27,14 @@ export function KpiCard({ label, value, sub, tone = "default", icon }: {
     tone === "neg" ? "text-neg"
     : tone === "pos" ? "text-pos"
     : tone === "blue" ? "text-primary"
-    : tone === "brand" ? "text-brand-text"
+    : tone === "brand" ? "text-primary"
     : "text-ink";
   const iconBg =
     tone === "neg" ? "bg-neg-soft text-neg-text"
     : tone === "pos" ? "bg-pos-soft text-pos-text"
     : tone === "blue" ? "bg-primary-soft text-primary"
-    : tone === "brand" ? "bg-brand-soft text-brand-text"
-    : "bg-bg text-ink-2";
+    : tone === "brand" ? "bg-primary-soft text-primary"
+    : "bg-panel text-ink-2";
   return (
     <div className="bg-card border border-border rounded-xl p-4 shadow-lift">
       <div className="flex items-center gap-2">
@@ -58,8 +58,8 @@ export function Badge({ children, tone = "gray" }: {
     blue: "bg-primary-soft text-primary",
     red: "bg-neg-soft text-neg-text",
     green: "bg-pos-soft text-pos-text",
-    amber: "bg-brand-soft text-brand-text",
-    gray: "bg-bg text-ink-2",
+    amber: "bg-primary-soft text-primary",
+    gray: "bg-panel text-ink-2",
   };
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium whitespace-nowrap ${map[tone]}`}>
@@ -71,23 +71,23 @@ export function Badge({ children, tone = "gray" }: {
 export function PriorityTag({ p }: { p: string }) {
   const cls =
     p === "P0" ? "bg-neg-soft text-neg-text font-bold"
-    : p === "P1" ? "bg-brand-soft text-brand-text font-bold"
-    : "bg-bg text-ink-2 font-semibold";
+    : p === "P1" ? "bg-primary-soft text-primary font-bold"
+    : "bg-panel text-ink-2 font-semibold";
   return <span className={`px-2 py-0.5 rounded-md text-[11px] ${cls}`}>{p}</span>;
 }
 
 export function StatusTag({ s }: { s: string }) {
   const map: Record<string, string> = {
-    draft: "bg-bg text-ink-2",
-    reviewed: "bg-brand-soft text-brand-text",
+    draft: "bg-panel text-ink-2",
+    reviewed: "bg-primary-soft text-primary",
     approved: "bg-pos-soft text-pos-text",
     implemented: "bg-primary-soft text-primary",
-    closed: "bg-bg text-ink-3",
-    open: "bg-bg text-ink-2",
+    closed: "bg-panel text-ink-3",
+    open: "bg-panel text-ink-2",
     in_progress: "bg-primary-soft text-primary",
     done: "bg-primary-soft text-primary",
     verified: "bg-pos-soft text-pos-text",
-    cancelled: "bg-bg text-ink-3",
+    cancelled: "bg-panel text-ink-3",
   };
   const label: Record<string, string> = {
     draft: "草稿", reviewed: "已评审", approved: "已批准", implemented: "已实施",

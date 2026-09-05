@@ -286,7 +286,7 @@ export default function DataEntry() {
               <select
                 value={templateKey}
                 onChange={(e) => setTemplateKey(e.target.value)}
-                className="border border-border rounded px-2.5 py-2 text-[12px] focus:outline-none focus:border-primary min-w-[220px]"
+                className="bg-card border border-border rounded px-2.5 py-2 text-[12px] text-ink focus:outline-none focus:border-primary min-w-[220px]"
               >
                 {templates
                   .filter((t) => matchesType(t.content_type, dataType))
@@ -302,7 +302,7 @@ export default function DataEntry() {
               <button
                 onClick={handleUpload}
                 disabled={uploading}
-                className="inline-flex items-center gap-1.5 px-6 py-2 rounded bg-primary text-white text-[12px] font-medium hover:bg-primary-hover disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-6 py-2 rounded bg-primary text-primary-ink text-[12px] font-medium hover:bg-primary-hover disabled:opacity-60"
               >
                 {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
                 {uploading ? "导入中…" : "开始导入"}
@@ -520,7 +520,7 @@ export default function DataEntry() {
                 <button
                   onClick={closeProgress}
                   disabled={!importDone}
-                  className="px-4 py-1.5 rounded bg-primary text-white text-[12px] hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-4 py-1.5 rounded bg-primary text-primary-ink text-[12px] hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {importDone ? "关闭" : "导入中…"}
                 </button>
